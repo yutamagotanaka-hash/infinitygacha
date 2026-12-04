@@ -730,7 +730,7 @@
       background: #f0f0f0;
     }
 
-    /* 図鑑・原画ギャラリー */
+    /* 図鑑ギャラリー */
     .catalog-controls {
       display: flex;
       flex-wrap: wrap;
@@ -1186,7 +1186,7 @@
     <section id="tab-catalog" class="tab-panel">
       <div class="sketch-card">
         <div class="catalog-controls">
-          <input type="text" class="input-sketch" id="catalog-search" placeholder="名前や番号で検索（例: 001, ネコ）">
+          <input type="text" class="input-sketch" id="catalog-search" placeholder="名前や番号で検索（例: 011, ハニワ）">
           <select class="select-sketch" id="catalog-filter">
             <option value="all">すべて表示</option>
             <option value="owned">所持済みのみ</option>
@@ -1207,6 +1207,16 @@
     <!-- 4. データ管理・500枚拡張ガイド -->
     <section id="tab-settings" class="tab-panel">
       <div class="sketch-card">
+        <h2 style="margin-top:0; font-size:1.15rem;">🔍 画像・JSON読み込み診断（GitHub連携チェック）</h2>
+        <p style="font-size:0.88rem; margin-bottom:8px;">アップロード済みの画像（例: <code>items/011.png</code>〜）を自動検索して表示します。</p>
+        <div style="display:flex; align-items:center; gap:12px; background:#f5f0e6; padding:10px; border-radius:10px; border:1.5px solid var(--ink); margin-bottom:8px;">
+          <img id="diag-img" src="" alt="診断" style="width:56px; height:56px; object-fit:contain; background:#fff; border:1px solid var(--ink); border-radius:8px; flex-shrink:0;">
+          <div style="font-size:0.82rem; font-weight:700; min-width:0; word-break:break-all;" id="diag-status">読み込み確認中...</div>
+        </div>
+        <div style="font-size:0.8rem; color:var(--ink-light); font-weight:700;" id="diag-json-status"></div>
+      </div>
+
+      <div class="sketch-card">
         <h2 style="margin-top:0; font-size:1.15rem;">⏱️ 30分ローテーション動作確認（開発テスト用）</h2>
         <p style="font-size:0.88rem;">実時間で30分待たずに台の切り替わり挙動を確認できます。</p>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -1218,22 +1228,21 @@
       <div class="sketch-card">
         <h2 style="margin-top:0; font-size:1.15rem;">📂 GitHubで500枚以上の画像・データを運用する方法</h2>
         <p style="font-size:0.88rem;">
-          このHTMLと同じフォルダに <code>items.json</code> と画像フォルダを配置するだけで、自動的に500件以上のデータへ切り替わります（画像未配置の間は自動生成の落書きイラストが表示されます）。
+          このHTMLと同じフォルダに <code>items.json</code> と <code>items</code> フォルダを配置するだけで、自動的に500件以上のデータへ切り替わります（<code>items/001.png</code>・<code>Items/001.png</code>・<code>001.png</code> 直置きのいずれにも対応）。
         </p>
         <pre style="background:#f5f0e6; padding:10px; border-radius:10px; border:1.5px solid var(--ink); font-size:0.8rem; overflow-x:auto;">repository/
 ├── index.html          (このファイル)
-├── items.json          (500件分のアイテム定義JSON)
-└── images/
-    └── items/          (001.png 〜 500.png : アイテム画像)</pre>
+├── items.json          (70〜500件分のアイテム定義JSON)
+└── items/              (001.png 〜 500.png : アイテム画像)</pre>
         <p style="font-size:0.85rem; font-weight:700; margin-bottom:4px;">items.json の記述フォーマット例（rarity: N/R/VR/SR/UR, category: 7分類）：</p>
         <textarea class="code-area" readonly>[
   {
     "id": 1,
-    "name": "ノート隅の落書きネコ",
-    "series": "落書き生物",
-    "category": "動物",
+    "name": "少し曲がったスプーン",
+    "series": "日常のふしぎ",
+    "category": "不思議",
     "rarity": "N",
-    "desc": "授業中のノートの端から這い出してきた不思議な生物。"
+    "desc": "超能力ではなくカレーが硬すぎて曲がったスプーン。"
   }
 ]</textarea>
       </div>
@@ -1347,38 +1356,38 @@
     }
 
     const DEFAULT_ITEMS = [
-      { id: 1, name: "ノート隅の落書きネコ", series: "落書き生物", category: "動物", rarity: "N", desc: "授業中のノートの端から這い出してきた不思議な生物。" },
-      { id: 2, name: "足が生えたおにぎり", series: "落書き生物", category: "食べ物", rarity: "N", desc: "遠足のリュックから脱走した梅干し入りおにぎり。" },
-      { id: 3, name: "考えすぎる食パン", series: "落書き生物", category: "食べ物", rarity: "R", desc: "トースターに入るべきか毎朝30分悩んでいる。" },
-      { id: 4, name: "空飛ぶめだまやき", series: "落書き生物", category: "食べ物", rarity: "VR", desc: "黄身の浮力でふわふわと食卓の上を漂う。" },
-      { id: 5, name: "うさぎ風の雲", series: "落書き生物", category: "かわいい", rarity: "SR", desc: "晴れた日の午後にだけ現れる気まぐれな雲の精。" },
-      { id: 6, name: "深海の手描きクラゲ", series: "落書き生物", category: "動物", rarity: "UR", desc: "インクの海をゆらゆら泳ぐ半透明の生命体。" },
+      { id: 1, name: "少し曲がったスプーン", series: "日常のふしぎ", category: "不思議", rarity: "N", desc: "超能力ではなくカレーが硬すぎて曲がったスプーン。" },
+      { id: 2, name: "無限に出るティッシュ箱", series: "日常のふしぎ", category: "不思議", rarity: "N", desc: "引いても引いても永遠に次の一枚が顔を出す箱。" },
+      { id: 3, name: "どこにも刺さらない鍵", series: "日常のふしぎ", category: "不思議", rarity: "N", desc: "どの鍵穴にも合わないが、握りしめると少し安心する古びた鍵。" },
+      { id: 4, name: "裏表がないコイン", series: "日常のふしぎ", category: "不思議", rarity: "N", desc: "投げると必ずフチで直立して止まる不思議な硬貨。" },
+      { id: 5, name: "重力に逆らう消しゴム", series: "日常のふしぎ", category: "不思議", rarity: "R", desc: "机から落ちる瞬間にフワッと浮かんで元の場所に戻る。" },
+      { id: 6, name: "昨日を映す手鏡", series: "日常のふしぎ", category: "不思議", rarity: "R", desc: "覗き込むと現在の自分ではなく、昨日の寝癖姿が映っている。" },
+      { id: 7, name: "足音のする透明人間", series: "日常のふしぎ", category: "不思議", rarity: "R", desc: "姿は見えないが、スニーカーと足跡だけが見える。" },
+      { id: 8, name: "時空の歯車", series: "日常のふしぎ", category: "不思議", rarity: "VR", desc: "どの時計にも噛み合わないが、回すと懐かしいチャイムの音がする。" },
+      { id: 9, name: "秘密基地の合言葉メモ", series: "日常のふしぎ", category: "不思議", rarity: "SR", desc: "解読できるのは小学生時代の自分だけという伝説の暗号書。" },
+      { id: 10, name: "伝説の白紙自由帳", series: "日常のふしぎ", category: "不思議", rarity: "UR", desc: "ページを開くたびに勝手にかわいい落書きが湧き出てくる魔導書。" },
 
-      { id: 7, name: "少し曲がったスプーン", series: "日常のふしぎ", category: "不思議", rarity: "N", desc: "超能力ではなくカレーが硬すぎて曲がったスプーン。" },
-      { id: 8, name: "片方だけの靴下", series: "日常のふしぎ", category: "きもい", rarity: "N", desc: "洗濯機の向こう側の異世界から帰還した片割れ。" },
-      { id: 9, name: "無限に出るティッシュ箱", series: "日常のふしぎ", category: "不思議", rarity: "R", desc: "引いても引いても永遠に次の一枚が顔を出す。" },
-      { id: 10, name: "逆さまに回る目覚まし", series: "日常のふしぎ", category: "こわい", rarity: "VR", desc: "時間が戻るわけではないが、なぜか少し得した気分になる。" },
-      { id: 11, name: "秘密基地の合言葉メモ", series: "日常のふしぎ", category: "不思議", rarity: "SR", desc: "解読できるのは小学生時代の自分だけ。" },
-      { id: 12, name: "夕暮れのチャイム瓶", series: "日常のふしぎ", category: "かわいい", rarity: "UR", desc: "蓋を開けると午後5時の懐かしいチャイムが響く小瓶。" },
+      { id: 11, name: "ちびっこハニワ", series: "ゆめかわファンシー", category: "かわいい", rarity: "N", desc: "畑の隅から見つかった、やけに愛想が良く手を振る土偶。" },
+      { id: 12, name: "短くなった赤鉛筆", series: "ゆめかわファンシー", category: "かわいい", rarity: "N", desc: "丸つけの達人。キャップがないと持てないほどちびっこい。" },
+      { id: 13, name: "リボンつきお化け", series: "ゆめかわファンシー", category: "かわいい", rarity: "N", desc: "怖がらせようとしておめかしした結果、ただ可愛くなったお化け。" },
+      { id: 14, name: "星くずのこんぺいとう", series: "ゆめかわファンシー", category: "かわいい", rarity: "N", desc: "夜空から落ちてきたカケラを瓶に詰めたキラキラのお菓子。" },
+      { id: 15, name: "うさぎ風の雲", series: "ゆめかわファンシー", category: "かわいい", rarity: "R", desc: "晴れた日の午後にだけ現れる、耳がぴょこんと伸びた気まぐれな雲。" },
+      { id: 16, name: "夕暮れのチャイム瓶", series: "ゆめかわファンシー", category: "かわいい", rarity: "R", desc: "蓋を開けると午後5時の懐かしいチャイムが響くガラスの小瓶。" },
+      { id: 17, name: "ボタン目のくまぬいぐるみ", series: "ゆめかわファンシー", category: "かわいい", rarity: "R", desc: "少し綿がはみ出しているが、持ち主の秘密を全部守ってくれる相棒。" },
+      { id: 18, name: "虹色マーカーの妖精", series: "ゆめかわファンシー", category: "かわいい", rarity: "VR", desc: "7色のインクを混ぜて、ノートの上に不思議な虹をかける小さな妖精。" },
+      { id: 19, name: "お星さまのオルゴール", series: "ゆめかわファンシー", category: "かわいい", rarity: "SR", desc: "ネジを巻くと流れ星が部屋の中をゆっくり回り始める宝石箱。" },
+      { id: 20, name: "黄金の落書き王冠", series: "ゆめかわファンシー", category: "かわいい", rarity: "UR", desc: "段ボールと金色の折り紙で作られた、世界で一番尊い伝説の王冠。" },
 
-      { id: 13, name: "ちびっこハニワ", series: "謎の遺物", category: "かわいい", rarity: "N", desc: "畑の隅から見つかった、やけに愛想の良い土偶。" },
-      { id: 14, name: "宇宙人の忘れ物アンテナ", series: "謎の遺物", category: "不思議", rarity: "N", desc: "ラジオの電波だけはすごくよく拾う謎の棒。" },
-      { id: 15, name: "ピラミッド型文鎮", series: "謎の遺物", category: "こわい", rarity: "R", desc: "テスト用紙が風で飛ばないように守ってくれる古代の力。" },
-      { id: 16, name: "しゃべる石ころ", series: "謎の遺物", category: "きもい", rarity: "VR", desc: "河原で拾った普通の石だが、たまに独り言をつぶやく。" },
-      { id: 17, name: "時空の歯車", series: "謎の遺物", category: "不思議", rarity: "SR", desc: "どの時計にも噛み合わないが、回すと心地よい音がする。" },
-      { id: 18, name: "黄金の落書き王冠", series: "謎の遺物", category: "かわいい", rarity: "UR", desc: "段ボールに金色の折り紙を貼って作られた伝説の王冠。" },
-
-      { id: 19, name: "練り消しモンスター", series: "文房具の精霊", category: "きもい", rarity: "N", desc: "消しカスを丸め続けて誕生した灰色の相棒。" },
-      { id: 20, name: "短くなった赤鉛筆", series: "文房具の精霊", category: "かわいい", rarity: "N", desc: "丸つけの達人。キャップがないと持てないほど短い。" },
-      { id: 21, name: "定規の剣", series: "文房具の精霊", category: "不思議", rarity: "R", desc: "15cmのプラスチック定規に伝説の勇者の魂が宿った。" },
-      { id: 22, name: "輪ゴム鉄砲マークII", series: "文房具の精霊", category: "こわい", rarity: "VR", desc: "割り箸3本で作られた連射機能付きの傑作。" },
-      { id: 23, name: "虹色マーカーの妖精", series: "文房具の精霊", category: "かわいい", rarity: "SR", desc: "7色のインクが混ざって不思議なグラデーションを描く。" },
-      { id: 24, name: "伝説の自由帳", series: "文房具の精霊", category: "不思議", rarity: "UR", desc: "白紙のページを開くたびに新しい落書きが生まれる魔導書。" },
-
-      { id: 25, name: "おしゃべりサボテン", series: "ふしぎ植物園", category: "植物", rarity: "N", desc: "水やりを忘れるとトゲを1本ずつ飛ばしてアピールしてくる。" },
-      { id: 26, name: "夜光キノコのぼうし", series: "ふしぎ植物園", category: "植物", rarity: "R", desc: "暗い押し入れの中でぽわっと緑色に光るきのこ。" },
-      { id: 27, name: "ねぼすけハリネズミ", series: "落書き生物", category: "動物", rarity: "R", desc: "丸まるとただの栗にしか見えないマイペースな小動物。" },
-      { id: 28, name: "真夜中の三つ目カラス", series: "謎の遺物", category: "こわい", rarity: "SR", desc: "時計が0時を回ると電柱の上からじっとこちらを見つめている。" }
+      { id: 21, name: "練り消しモンスター", series: "奇妙な生物図鑑", category: "きもい", rarity: "N", desc: "消しカスを1ヶ月間丸め続けて誕生した、ぐにゃぐにゃの灰色生物。" },
+      { id: 22, name: "片方だけの靴下", series: "奇妙な生物図鑑", category: "きもい", rarity: "N", desc: "洗濯機の裏側の異世界から帰還した、やけに自立心の強い靴下。" },
+      { id: 23, name: "目玉焼きの黄身だけ", series: "奇妙な生物図鑑", category: "きもい", rarity: "N", desc: "白身をどこかに置き忘れて、黄身だけでぷるぷる這い回る謎の物体。" },
+      { id: 24, name: "汗かきスライム", series: "奇妙な生物図鑑", category: "きもい", rarity: "N", desc: "緊張しいで、いつも表面がじっとりと水滴で濡れている半透明の生き物。" },
+      { id: 25, name: "しゃべる河原の石ころ", series: "奇妙な生物図鑑", category: "きもい", rarity: "R", desc: "普段はただの石だが、油断すると口を開けてボソッと独り言をつぶやく。" },
+      { id: 26, name: "足が生えた奥歯", series: "奇妙な生物図鑑", category: "きもい", rarity: "R", desc: "虫歯になりかけて歯茎から逃げ出した、小さな白い奥歯。" },
+      { id: 27, name: "うずまき指紋虫", series: "奇妙な生物図鑑", category: "きもい", rarity: "R", desc: "人間の親指の渦巻き模様がそのまま独立して動き出した平べったい虫。" },
+      { id: 28, name: "ぬめぬめ納豆おばけ", series: "奇妙な生物図鑑", category: "きもい", rarity: "VR", desc: "糸を引きながらネバネバと合体・分裂を繰り返す豆の集合体。" },
+      { id: 29, name: "百面相の粘土人間", series: "奇妙な生物図鑑", category: "きもい", rarity: "SR", desc: "見るたびに目と鼻と口の位置がバラバラに入れ替わる不気味な人形。" },
+      { id: 30, name: "深淵のギョロ目ゼリー", series: "奇妙な生物図鑑", category: "きもい", rarity: "UR", desc: "無数の小さな目玉がぷるぷる震えながらこちらを凝視する謎の生命体。" }
     ];
 
     // =========================================================================
@@ -1390,6 +1399,7 @@
     const TEN_PULL_COST = 30; // 単発30回まわすと10連が1回解放
 
     let ALL_ITEMS = [...DEFAULT_ITEMS];
+    let externalJsonLoaded = false;
     let currentMachine = MACHINE_PRESETS[0];
     let pendingCapsules = [];
     let isSpinning = false;
@@ -1443,7 +1453,7 @@
     }
 
     // =========================================================================
-    // 3. ユーティリティ（ゼロ埋め・Web Audio効果音・SVGフォールバック）
+    // 3. ユーティリティ（ゼロ埋め・Web Audio効果音・多段フォールバック画像読込）
     // =========================================================================
     function padId(id) {
       return String(id).padStart(3, "0");
@@ -1565,14 +1575,94 @@
       return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     }
 
-    function setItemImageWithFallback(imgEl, item) {
+    function getCandidateImagePaths(id) {
+      const padded = padId(id);
+      const rawId = String(id);
+      return [
+        `items/${padded}.png`,
+        `items/${padded}.PNG`,
+        `Items/${padded}.png`,
+        `Items/${padded}.PNG`,
+        `items/${rawId}.png`,
+        `items/${rawId}.PNG`,
+        `${padded}.png`,
+        `${padded}.PNG`,
+        `images/items/${padded}.png`
+      ];
+    }
+
+    // items/001.png を最優先で探し、大文字フォルダ・大文字拡張子・直置き・旧パスも自動検索する
+    function setItemImageWithFallback(imgEl, item, onResult) {
       if (!imgEl || !item) return;
-      const filePath = `images/items/${padId(item.id)}.png`;
-      imgEl.onerror = () => {
-        imgEl.onerror = null;
-        imgEl.src = generateFallbackSvgUrl(item);
+      const candidates = getCandidateImagePaths(item.id);
+      let idx = 0;
+
+      imgEl.onload = () => {
+        if (imgEl.src && !imgEl.src.startsWith("data:")) {
+          imgEl.onload = null;
+          imgEl.onerror = null;
+          if (typeof onResult === "function") onResult(true, candidates[idx - 1]);
+        }
       };
-      imgEl.src = filePath;
+
+      const tryNext = () => {
+        if (idx < candidates.length) {
+          imgEl.src = candidates[idx++];
+        } else {
+          imgEl.onload = null;
+          imgEl.onerror = null;
+          imgEl.src = generateFallbackSvgUrl(item);
+          if (typeof onResult === "function") onResult(false, null);
+        }
+      };
+
+      imgEl.onerror = tryNext;
+      tryNext();
+    }
+
+    // 001〜070の中から実際にアップロードされている画像を自動検出して表示
+    function runImageDiagnostic() {
+      const imgEl = document.getElementById("diag-img");
+      const statusEl = document.getElementById("diag-status");
+      const jsonStatusEl = document.getElementById("diag-json-status");
+      if (!imgEl || !statusEl) return;
+
+      if (jsonStatusEl) {
+        jsonStatusEl.textContent = externalJsonLoaded
+          ? `📄 items.json: 読み込み済み（全${ALL_ITEMS.length}種）`
+          : `📄 items.json: 未配置または読み込み前（現在内蔵データ ${ALL_ITEMS.length}種で動作中）`;
+      }
+
+      const probeIds = [];
+      ALL_ITEMS.forEach(it => {
+        if (!probeIds.includes(it.id)) probeIds.push(it.id);
+      });
+      for (let i = 1; i <= 70; i++) {
+        if (!probeIds.includes(i)) probeIds.push(i);
+      }
+
+      let probeIndex = 0;
+      const tryProbeNextId = () => {
+        if (probeIndex >= probeIds.length) {
+          const fallbackItem = ALL_ITEMS[0] || { id: 1, name: "サンプル" };
+          imgEl.src = generateFallbackSvgUrl(fallbackItem);
+          statusEl.innerHTML = `<span style="color:#b45309;">⚠️ まだPNG画像が検出されませんでした</span><br>GitHubに <code>items/011.png</code> 等があるか確認してください`;
+          return;
+        }
+
+        const testId = probeIds[probeIndex++];
+        const testItem = ALL_ITEMS.find(it => it.id === testId) || { id: testId, name: `No.${padId(testId)}` };
+
+        setItemImageWithFallback(imgEl, testItem, (found, matchedPath) => {
+          if (found) {
+            statusEl.innerHTML = `<span style="color:#1d6f63;">✅ 画像読み込み成功！（No.${padId(testId)}: ${testItem.name}）</span><br>参照パス: <code>${matchedPath}</code>`;
+          } else {
+            tryProbeNextId();
+          }
+        });
+      };
+
+      tryProbeNextId();
     }
 
     // =========================================================================
@@ -1604,7 +1694,6 @@
       return ALL_ITEMS;
     }
 
-    // ドーム内にカプセルを物理シミュレーション（重力＋衝突解決）で下から自然に積み上げる
     function getDomeMetrics() {
       const dome = document.getElementById("machine-dome");
       const width = (dome && dome.clientWidth) || (window.innerWidth <= 720 ? 254 : 240);
@@ -1660,7 +1749,6 @@
           }
         }
 
-        // 球同士の重なり解消（複数回反復して空中浮遊やめり込みを防ぐ）
         for (let iter = 0; iter < 5; iter++) {
           for (let i = 0; i < domeCapsules.length; i++) {
             const a = domeCapsules[i];
@@ -1680,7 +1768,6 @@
                 b.x += nx * overlap;
                 b.y += ny * overlap;
 
-                // 接触時の自然な横滑り・転がり伝達
                 const rvx = b.vx - a.vx;
                 const rvy = b.vy - a.vy;
                 const vn = rvx * nx + rvy * ny;
@@ -1695,7 +1782,6 @@
             }
           }
 
-          // 押し出し後に壁・床からはみ出た分を補正
           for (let i = 0; i < domeCapsules.length; i++) {
             const c = domeCapsules[i];
             if (c.x < minX) c.x = minX;
@@ -1765,7 +1851,7 @@
 
       const spanY = Math.max(1, metrics.maxY - metrics.minY);
       domeCapsules.forEach(c => {
-        const depthRatio = (c.y - metrics.minY) / spanY; // 下にあるカプセルほど強く持ち上げる
+        const depthRatio = (c.y - metrics.minY) / spanY;
         c.vy = -(2.2 + Math.random() * 2.6 + depthRatio * 1.7);
         c.vx = (Math.random() - 0.5) * 5.4;
         c.vrot = (Math.random() - 0.5) * 28;
@@ -1800,7 +1886,6 @@
         });
       }
 
-      // 初期配置が空中に浮かないよう、事前に物理演算を回して底へしっかり落ち着かせる
       stepDomePhysics(metrics, 110);
 
       dome.innerHTML = "";
@@ -1949,7 +2034,6 @@
 
       persistSaveData();
 
-      // ハンドルを計2回転（半回転180度＋ちょっとストップ × 4回）させるテンポの良い演出
       const stepHalfTurn = (stepIndex) => {
         if (stepIndex >= 4) {
           isSpinning = false;
@@ -2386,6 +2470,7 @@
         if (!res.ok) return;
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
+          externalJsonLoaded = true;
           ALL_ITEMS = data.map((raw, idx) => ({
             id: Number(raw.id) || idx + 1,
             name: String(raw.name || `なぞのアイテム #${idx + 1}`),
@@ -2399,6 +2484,7 @@
           updateHeaderStats();
           renderShelf();
           renderCatalog();
+          runImageDiagnostic();
           showToast(`外部データ items.json（${ALL_ITEMS.length}種）を読み込みました！`);
         }
       } catch (e) {
@@ -2423,6 +2509,7 @@
           if (target === "gacha") renderDomeCapsules();
           if (target === "shelf") renderShelf();
           if (target === "catalog") renderCatalog();
+          if (target === "settings") runImageDiagnostic();
         });
       });
 
@@ -2608,6 +2695,7 @@
       updatePullButtonsState();
       renderShelf();
       renderCatalog();
+      runImageDiagnostic();
       bindEvents();
       setInterval(() => updateTimerAndMachine(false), 1000);
       tryLoadExternalItems();
