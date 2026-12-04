@@ -1,0 +1,2623 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>無限ガチャ シミュレーター</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Yomogi&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-paper: #fbf8f1;
+      --bg-card: #ffffff;
+      --ink: #38322e;
+      --ink-light: #756c65;
+      --accent-red: #ff6b6b;
+      --accent-yellow: #ffd166;
+      --accent-blue: #5bc0eb;
+      --accent-green: #6bcb77;
+      --accent-purple: #b388eb;
+      --border-sketch: 2px solid var(--ink);
+      --shadow-sketch: 3px 3px 0px var(--ink);
+      --radius-sketch: 14px 18px 15px 16px / 16px 14px 18px 15px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-paper);
+      background-image:
+        radial-gradient(#e6dfd1 1px, transparent 1px),
+        radial-gradient(#e6dfd1 1px, var(--bg-paper) 1px);
+      background-size: 24px 24px;
+      background-position: 0 0, 12px 12px;
+      color: var(--ink);
+      font-family: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Yu Gothic', sans-serif;
+      line-height: 1.5;
+      padding-bottom: 80px;
+    }
+
+    /* ヘッダー */
+    header {
+      background: #fffdf9;
+      border-bottom: var(--border-sketch);
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 2px 8px rgba(56, 50, 46, 0.06);
+    }
+
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .app-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+    }
+
+    .badge-free {
+      background: var(--accent-yellow);
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 0.75rem;
+      font-weight: 900;
+      transform: rotate(-3deg);
+    }
+
+    .header-stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .stat-pill {
+      background: var(--bg-paper);
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 4px 10px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .sound-btn {
+      background: #fff;
+      border: 1.5px solid var(--ink);
+      border-radius: 50%;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    /* メインコンテナ */
+    main {
+      max-width: 960px;
+      margin: 16px auto;
+      padding: 0 14px;
+    }
+
+    /* タブナビゲーション */
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      background: #fff;
+      border: var(--border-sketch);
+      border-radius: 12px;
+      padding: 10px 6px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 900;
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 2px 2px 0 var(--ink);
+      transition: transform 0.1s, background-color 0.15s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      white-space: nowrap;
+    }
+
+    .tab-btn span.icon {
+      font-size: 1.25rem;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-yellow);
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* カード共通 */
+    .sketch-card {
+      background: var(--bg-card);
+      border: var(--border-sketch);
+      border-radius: var(--radius-sketch);
+      box-shadow: var(--shadow-sketch);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    /* 30分タイマーバー */
+    .timer-banner {
+      background: #fff8e7;
+      border: var(--border-sketch);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .timer-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+    }
+
+    .timer-clock {
+      font-size: 1.25rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      background: var(--ink);
+      color: #fff;
+      padding: 2px 10px;
+      border-radius: 8px;
+    }
+
+    .timer-progress-wrap {
+      flex: 1;
+      min-width: 140px;
+      height: 10px;
+      background: #e9e2d5;
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .timer-progress-bar {
+      height: 100%;
+      background: var(--accent-green);
+      width: 50%;
+      transition: width 0.5s linear;
+    }
+
+    /* ガチャマシン本体UI */
+    .gacha-stage {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .gacha-stage > div {
+      min-width: 0;
+      width: 100%;
+    }
+
+    .machine-body {
+      background: var(--accent-red);
+      border: 3px solid var(--ink);
+      border-radius: 24px 24px 16px 16px;
+      padding: 12px;
+      box-shadow: 4px 4px 0 var(--ink);
+      text-align: center;
+      position: relative;
+      width: 100%;
+      transition: background-color 0.25s;
+    }
+
+    .machine-dome {
+      background: rgba(255, 255, 255, 0.94);
+      border: 2.5px solid var(--ink);
+      border-radius: 18px;
+      height: 155px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 -6px 12px rgba(56, 50, 46, 0.08);
+    }
+
+    .machine-dome::after {
+      content: "";
+      position: absolute;
+      top: 10px;
+      left: 14px;
+      width: 36px;
+      height: 14px;
+      background: rgba(255, 255, 255, 0.85);
+      border-radius: 999px;
+      transform: rotate(-25deg);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .deco-capsule {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: var(--cap-size, 32px);
+      height: var(--cap-size, 32px);
+      border-radius: 50%;
+      border: 2px solid var(--ink);
+      background: linear-gradient(180deg, var(--cap-color, #ffd166) 50%, #ffffff 50%);
+      box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.08);
+      box-sizing: border-box;
+      will-change: transform;
+      z-index: 1;
+    }
+
+    .deco-capsule::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: -1px;
+      right: -1px;
+      height: 1.5px;
+      background: var(--ink);
+      transform: translateY(-50%);
+    }
+
+    .deco-capsule::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 6px;
+      width: 8px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.75);
+      border-radius: 999px;
+      transform: rotate(-20deg);
+    }
+
+    .machine-plate {
+      background: #fffdf9;
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      padding: 6px 8px;
+      margin: 10px 0;
+      font-weight: 900;
+      font-size: 0.92rem;
+      box-shadow: 2px 2px 0 var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .crank-area {
+      background: #fff;
+      border: 2.5px solid var(--ink);
+      border-radius: 14px;
+      padding: 12px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 10px;
+    }
+
+    .crank-wheel {
+      width: 66px;
+      height: 66px;
+      padding: 0;
+      border-radius: 50%;
+      border: 3px solid var(--ink);
+      background: #f4f1ea;
+      position: relative;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 2px 2px 0 var(--ink);
+      transition: transform 0.14s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.2s;
+      flex-shrink: 0;
+    }
+
+    .crank-wheel:disabled {
+      cursor: not-allowed;
+    }
+
+    .crank-wheel.waiting-open {
+      opacity: 0.65;
+    }
+
+    .crank-bar {
+      width: 48px;
+      height: 14px;
+      background: var(--accent-yellow);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      pointer-events: none;
+    }
+
+    .exit-chute {
+      width: 62px;
+      height: 50px;
+      background: #38322e;
+      border-radius: 10px 10px 14px 14px;
+      border: 2px solid var(--ink);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .dropped-capsule {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2px solid var(--ink);
+      background: linear-gradient(180deg, #5bc0eb 50%, #fff 50%);
+      position: relative;
+      transform: rotate(var(--end-rot, 0deg));
+      animation: dropIn 0.3s cubic-bezier(0.22, 0.85, 0.35, 1) forwards;
+    }
+
+    .dropped-capsule::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: -1px;
+      right: -1px;
+      height: 2px;
+      background: var(--ink);
+      transform: translateY(-50%);
+    }
+
+    @keyframes dropIn {
+      from {
+        transform: translateY(-48px) rotate(var(--start-rot, -140deg));
+      }
+      to {
+        transform: translateY(0) rotate(var(--end-rot, 20deg));
+      }
+    }
+
+    /* ガチャ操作ボタン＆結果エリア */
+    .pull-controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .btn-primary, .btn-secondary {
+      flex: 1;
+      border: var(--border-sketch);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 900;
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 3px 3px 0 var(--ink);
+      transition: transform 0.1s, opacity 0.2s, background-color 0.2s;
+    }
+
+    .btn-primary {
+      background: var(--accent-yellow);
+    }
+
+    .btn-secondary {
+      background: #fff;
+    }
+
+    .btn-primary:active:not(:disabled), .btn-secondary:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .btn-primary:disabled, .btn-secondary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .pull-lock-notice {
+      display: none;
+      background: #fff3cd;
+      border: 1.5px solid var(--ink);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 0.82rem;
+      font-weight: 900;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .pull-lock-notice.visible {
+      display: block;
+    }
+
+    .result-box {
+      background: #faf6ee;
+      border: 2px dashed var(--ink);
+      border-radius: 16px;
+      padding: 14px;
+      min-height: 170px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+      gap: 10px;
+      width: 100%;
+    }
+
+    .capsule-card, .result-item-card {
+      background: #fff;
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+      position: relative;
+      box-shadow: 2px 2px 0 var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 126px;
+    }
+
+    .capsule-card {
+      cursor: pointer;
+      background: #fffdf8;
+      transition: transform 0.12s;
+    }
+
+    .capsule-card:active {
+      transform: scale(0.96);
+    }
+
+    .capsule-orb {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 2.5px solid var(--ink);
+      background: linear-gradient(180deg, var(--cap-color, #ffd166) 50%, #ffffff 50%);
+      position: relative;
+      margin: 4px auto 8px;
+      box-shadow: inset -4px -4px 0 rgba(0, 0, 0, 0.07);
+      transform: rotate(var(--end-rot, 0deg));
+    }
+
+    .capsule-orb.falling {
+      animation: capsuleFall 0.34s cubic-bezier(0.22, 0.85, 0.35, 1) forwards;
+    }
+
+    @keyframes capsuleFall {
+      from {
+        opacity: 0.4;
+        transform: translateY(-28px) rotate(var(--start-rot, -150deg));
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) rotate(var(--end-rot, 15deg));
+      }
+    }
+
+    .capsule-orb::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: -1px;
+      right: -1px;
+      height: 2.5px;
+      background: var(--ink);
+      transform: translateY(-50%);
+    }
+
+    .capsule-orb::after {
+      content: "";
+      position: absolute;
+      top: 9px;
+      left: 11px;
+      width: 14px;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.8);
+      border-radius: 999px;
+      transform: rotate(-25deg);
+    }
+
+    .result-item-card {
+      cursor: pointer;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .result-item-card img {
+      width: 72px;
+      height: 72px;
+      object-fit: contain;
+      margin: 2px auto;
+    }
+
+    .badge-new {
+      position: absolute;
+      top: -7px;
+      left: -6px;
+      background: var(--accent-red);
+      color: #fff;
+      border: 1.5px solid var(--ink);
+      border-radius: 8px;
+      padding: 1px 6px;
+      font-size: 0.66rem;
+      font-weight: 900;
+      transform: rotate(-8deg);
+    }
+
+    .tap-open-pill {
+      background: var(--accent-yellow);
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 0.72rem;
+      font-weight: 900;
+    }
+
+    .rarity-pill {
+      display: inline-block;
+      border: 1.5px solid var(--ink);
+      border-radius: 6px;
+      padding: 0 6px;
+      font-size: 0.7rem;
+      font-weight: 900;
+      line-height: 1.35;
+    }
+
+    /* マイ展示棚 */
+    .shelf-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .shelf-wall {
+      border: 3px solid var(--ink);
+      border-radius: 18px;
+      padding: 18px 14px 24px;
+      box-shadow: 4px 4px 0 var(--ink);
+      transition: background 0.2s;
+    }
+
+    .shelf-wall.theme-wood {
+      background: #f3e5d0;
+    }
+
+    .shelf-wall.theme-retro {
+      background: #e2ece9;
+    }
+
+    .shelf-wall.theme-sketch {
+      background: #ffffff;
+    }
+
+    .shelf-tier {
+      margin-bottom: 22px;
+    }
+
+    .shelf-tier:last-child {
+      margin-bottom: 0;
+    }
+
+    .shelf-slots {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      padding: 0 6px;
+      align-items: end;
+    }
+
+    .shelf-slot {
+      aspect-ratio: 1 / 1.08;
+      min-width: 0;
+      background: rgba(255, 255, 255, 0.55);
+      border: 2px dashed rgba(56, 50, 46, 0.35);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 4px;
+      position: relative;
+    }
+
+    .shelf-slot.occupied {
+      border-style: solid;
+      border-color: transparent;
+      background: transparent;
+    }
+
+    .shelf-slot img {
+      width: 82%;
+      height: 76%;
+      object-fit: contain;
+      filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.15));
+    }
+
+    .shelf-slot-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--ink);
+      border-radius: 6px;
+      padding: 1px 5px;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .shelf-plank {
+      height: 14px;
+      background: #b9895b;
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      box-shadow: 0 4px 0 rgba(56, 50, 46, 0.25);
+      margin-top: 2px;
+    }
+
+    .theme-retro .shelf-plank {
+      background: #8d99ae;
+    }
+
+    .theme-sketch .shelf-plank {
+      background: #f0f0f0;
+    }
+
+    /* 図鑑・原画ギャラリー */
+    .catalog-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .input-sketch, .select-sketch {
+      border: var(--border-sketch);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .input-sketch {
+      flex: 1;
+      min-width: 160px;
+    }
+
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 12px;
+    }
+
+    .catalog-card {
+      background: #fff;
+      border: var(--border-sketch);
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+
+    .catalog-card.unowned {
+      background: #f3efe6;
+      opacity: 0.78;
+    }
+
+    .catalog-id {
+      font-size: 0.7rem;
+      font-weight: 900;
+      color: var(--ink-light);
+      text-align: left;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .catalog-card img {
+      width: 82px;
+      height: 82px;
+      object-fit: contain;
+      margin: 4px auto;
+    }
+
+    .catalog-card.unowned img {
+      filter: brightness(0) opacity(0.18);
+    }
+
+    .catalog-name {
+      font-size: 0.85rem;
+      font-weight: 900;
+      margin: 4px 0;
+      line-height: 1.25;
+    }
+
+    .count-badge {
+      background: #f5f0e6;
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.74rem;
+      font-weight: 900;
+      margin-top: 4px;
+    }
+
+    /* モーダル共通 */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(35, 30, 28, 0.68);
+      z-index: 100;
+      padding: 16px;
+      overflow-y: auto;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-paper);
+      border: 3px solid var(--ink);
+      border-radius: 20px;
+      box-shadow: 6px 6px 0 var(--ink);
+      max-width: 520px;
+      width: 100%;
+      padding: 20px;
+      position: relative;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: #fff;
+      border: 2px solid var(--ink);
+      border-radius: 50%;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .orig-art-frame {
+      background: #fff;
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      margin: 12px 0;
+      background-image: linear-gradient(#f3f3f3 1px, transparent 1px), linear-gradient(90deg, #f3f3f3 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    .orig-art-frame img {
+      max-width: 100%;
+      max-height: 260px;
+      object-fit: contain;
+    }
+
+    .picker-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+      gap: 8px;
+      max-height: 52vh;
+      overflow-y: auto;
+      margin-top: 12px;
+      padding: 4px;
+    }
+
+    .picker-item {
+      background: #fff;
+      border: 1.5px solid var(--ink);
+      border-radius: 10px;
+      padding: 6px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .picker-item:hover {
+      background: var(--accent-yellow);
+    }
+
+    .picker-item.exhausted {
+      opacity: 0.45;
+      background: #eee9df;
+      cursor: not-allowed;
+    }
+
+    .picker-item.exhausted:hover {
+      background: #eee9df;
+    }
+
+    .picker-item img {
+      width: 54px;
+      height: 54px;
+      object-fit: contain;
+    }
+
+    .code-area {
+      width: 100%;
+      height: 120px;
+      font-family: monospace;
+      font-size: 0.8rem;
+      border: 1.5px solid var(--ink);
+      border-radius: 8px;
+      padding: 8px;
+      background: #fff;
+    }
+
+    /* スマホ専用レスポンシブ調整 */
+    @media (max-width: 720px) {
+      .header-inner {
+        justify-content: center;
+      }
+
+      .app-title {
+        font-size: 1.15rem;
+      }
+
+      .header-stats {
+        width: 100%;
+        justify-content: center;
+        gap: 6px;
+        font-size: 0.78rem;
+      }
+
+      .stat-pill {
+        padding: 3px 8px;
+      }
+
+      .tab-btn {
+        font-size: 0.74rem;
+        padding: 7px 2px;
+      }
+
+      .tab-btn span.icon {
+        font-size: 1.1rem;
+      }
+
+      .sketch-card {
+        padding: 12px;
+      }
+
+      .timer-banner {
+        padding: 10px 12px;
+        font-size: 0.85rem;
+      }
+
+      .timer-clock {
+        font-size: 1.05rem;
+      }
+
+      .gacha-stage {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+      }
+
+      .machine-body {
+        max-width: 280px;
+        margin: 0 auto;
+        padding: 10px;
+      }
+
+      .machine-dome {
+        height: 118px;
+      }
+
+      .crank-wheel {
+        width: 56px;
+        height: 56px;
+        padding: 0;
+      }
+
+      .crank-bar {
+        width: 40px;
+        height: 12px;
+      }
+
+      .exit-chute {
+        width: 54px;
+        height: 44px;
+      }
+
+      .pull-controls {
+        gap: 8px;
+      }
+
+      .btn-primary, .btn-secondary {
+        padding: 10px 12px;
+        font-size: 0.92rem;
+        min-width: 0;
+      }
+
+      .result-grid {
+        grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+        gap: 8px;
+      }
+
+      .result-item-card img {
+        width: 64px;
+        height: 64px;
+      }
+
+      /* マイ展示棚：スマホでも1段5列を維持して棚板と揃える */
+      .shelf-wall {
+        padding: 12px 6px 16px;
+      }
+
+      .shelf-tier {
+        margin-bottom: 14px;
+      }
+
+      .shelf-slots {
+        gap: 4px;
+        padding: 0 2px;
+      }
+
+      .shelf-slot {
+        border-radius: 8px;
+        padding: 2px;
+      }
+
+      .shelf-slot-label {
+        font-size: 0.56rem;
+        padding: 0 2px;
+      }
+
+      .shelf-plank {
+        height: 10px;
+      }
+    }
+
+    /* トースト通知 */
+    .toast-msg {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 200;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast-msg.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <h1 class="app-title">
+        <span>無限ガチャ</span>
+        <span class="badge-free">コイン不要・回し放題</span>
+      </h1>
+      <div class="header-stats">
+        <div class="stat-pill" title="発見した種類">📖 <span id="stat-discovered">0 / 0</span></div>
+        <div class="stat-pill" title="累計ガチャ回数">🔄 <span id="stat-pulls">0</span>回</div>
+        <button type="button" class="sound-btn" id="sound-toggle" title="効果音オン/オフ">🔊</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <nav class="nav-tabs">
+      <button type="button" class="tab-btn active" data-tab="gacha">
+        <span class="icon">🎰</span>
+        <span>ガチャ台</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="shelf">
+        <span class="icon">🪵</span>
+        <span>マイ展示棚</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="catalog">
+        <span class="icon">📚</span>
+        <span>図鑑</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="settings">
+        <span class="icon">🛠️</span>
+        <span>管理・500枚設定</span>
+      </button>
+    </nav>
+
+    <!-- 1. ガチャコーナー -->
+    <section id="tab-gacha" class="tab-panel active">
+      <div class="timer-banner">
+        <div class="timer-info">
+          <span>⏰ 次の台入れ替えまで</span>
+          <span class="timer-clock" id="countdown-clock">30:00</span>
+        </div>
+        <div class="timer-progress-wrap">
+          <div class="timer-progress-bar" id="countdown-bar"></div>
+        </div>
+      </div>
+
+      <div class="sketch-card">
+        <div class="gacha-stage">
+          <!-- 左：ガチャ筐体 -->
+          <div class="machine-body" id="machine-body">
+            <div class="machine-dome" id="machine-dome"></div>
+            <div class="machine-plate" id="active-machine-plate">おたのしみガチャ台</div>
+            <div class="crank-area">
+              <button type="button" class="crank-wheel" id="crank-wheel" title="タップして回す！">
+                <div class="crank-bar"></div>
+              </button>
+              <div class="exit-chute" id="exit-chute" title="カプセルをタップして開封"></div>
+            </div>
+          </div>
+
+          <!-- 右：操作と排出結果 -->
+          <div>
+            <div class="pull-controls">
+              <button type="button" class="btn-primary" id="btn-pull-1">🎲 1回まわす（無料）</button>
+              <button type="button" class="btn-secondary" id="btn-pull-10" disabled>🔥 10連（あと30回）</button>
+            </div>
+            <div class="pull-lock-notice" id="pull-lock-notice">🔒 出てきたカプセルをすべて開けると次を回せます！</div>
+
+            <div class="result-box" id="result-box">
+              <p style="margin:0; font-weight:700; color:var(--ink-light);">
+                ハンドルか「まわす」ボタンを押して<br>出てきたカプセルをタップして開けよう！
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. マイ展示棚 -->
+    <section id="tab-shelf" class="tab-panel">
+      <div class="sketch-card">
+        <div class="shelf-toolbar">
+          <div>
+            <h2 style="margin:0; font-size:1.15rem;">🪵 マイ展示棚（最大15個配置）</h2>
+            <small style="color:var(--ink-light);">マスをタップして好きなアイテムを飾れます（所持数まで配置可能）</small>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <select class="select-sketch" id="shelf-theme-select">
+              <option value="wood">木目シェルフ</option>
+              <option value="retro">駄菓子屋レトロ</option>
+              <option value="sketch">スケッチブック</option>
+            </select>
+            <button type="button" class="btn-secondary" style="padding:6px 12px; font-size:0.85rem;" id="btn-shelf-auto">✨ おまかせ配置</button>
+            <button type="button" class="btn-secondary" style="padding:6px 12px; font-size:0.85rem;" id="btn-shelf-clear">🧹 全部しまう</button>
+          </div>
+        </div>
+
+        <div class="shelf-wall theme-wood" id="shelf-wall"></div>
+      </div>
+    </section>
+
+    <!-- 3. 図鑑ギャラリー -->
+    <section id="tab-catalog" class="tab-panel">
+      <div class="sketch-card">
+        <div class="catalog-controls">
+          <input type="text" class="input-sketch" id="catalog-search" placeholder="名前や番号で検索（例: 001, ネコ）">
+          <select class="select-sketch" id="catalog-filter">
+            <option value="all">すべて表示</option>
+            <option value="owned">所持済みのみ</option>
+            <option value="unowned">未所持のみ</option>
+          </select>
+          <select class="select-sketch" id="catalog-series">
+            <option value="all">全シリーズ</option>
+          </select>
+        </div>
+
+        <div class="catalog-grid" id="catalog-grid"></div>
+        <div style="text-align:center; margin-top:16px;">
+          <button type="button" class="btn-secondary" id="btn-load-more" style="display:none;">もっと表示する</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. データ管理・500枚拡張ガイド -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="sketch-card">
+        <h2 style="margin-top:0; font-size:1.15rem;">⏱️ 30分ローテーション動作確認（開発テスト用）</h2>
+        <p style="font-size:0.88rem;">実時間で30分待たずに台の切り替わり挙動を確認できます。</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-secondary" id="btn-skip-30m">⏩ 時間を30分進める</button>
+          <button type="button" class="btn-secondary" id="btn-reset-time">🔄 現在時刻に戻す</button>
+        </div>
+      </div>
+
+      <div class="sketch-card">
+        <h2 style="margin-top:0; font-size:1.15rem;">📂 GitHubで500枚以上の画像・データを運用する方法</h2>
+        <p style="font-size:0.88rem;">
+          このHTMLと同じフォルダに <code>items.json</code> と画像フォルダを配置するだけで、自動的に500件以上のデータへ切り替わります（画像未配置の間は自動生成の落書きイラストが表示されます）。
+        </p>
+        <pre style="background:#f5f0e6; padding:10px; border-radius:10px; border:1.5px solid var(--ink); font-size:0.8rem; overflow-x:auto;">repository/
+├── index.html          (このファイル)
+├── items.json          (500件分のアイテム定義JSON)
+└── images/
+    └── items/          (001.png 〜 500.png : アイテム画像)</pre>
+        <p style="font-size:0.85rem; font-weight:700; margin-bottom:4px;">items.json の記述フォーマット例（rarity: N/R/VR/SR/UR, category: 7分類）：</p>
+        <textarea class="code-area" readonly>[
+  {
+    "id": 1,
+    "name": "ノート隅の落書きネコ",
+    "series": "落書き生物",
+    "category": "動物",
+    "rarity": "N",
+    "desc": "授業中のノートの端から這い出してきた不思議な生物。"
+  }
+]</textarea>
+      </div>
+
+      <div class="sketch-card">
+        <h2 style="margin-top:0; font-size:1.15rem;">💾 セーブデータのバックアップ・復元</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+          <button type="button" class="btn-secondary" id="btn-export-save">📤 セーブコードを書き出す</button>
+          <button type="button" class="btn-secondary" id="btn-import-save">📥 セーブコードを読み込む</button>
+          <button type="button" class="btn-secondary" style="background:#ffe3e3;" id="btn-reset-save">🗑️ データ初期化</button>
+        </div>
+        <textarea class="code-area" id="save-code-box" placeholder="ここにバックアップ用のセーブコードが表示されます"></textarea>
+      </div>
+    </section>
+  </main>
+
+  <!-- モーダル1：アイテム詳細ビューア -->
+  <div class="modal-backdrop" id="item-modal">
+    <div class="modal-box">
+      <button type="button" class="modal-close" id="btn-close-item-modal">✕</button>
+      <div style="font-size:0.8rem; font-weight:900; color:var(--ink-light);" id="modal-item-meta">No.001 / シリーズ</div>
+      <h2 style="margin:4px 0 8px; font-size:1.3rem;" id="modal-item-title">アイテム名</h2>
+
+      <div class="orig-art-frame">
+        <img id="modal-item-img" src="" alt="アイテム画像">
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.9rem; font-weight:900; margin-bottom:8px;">
+        <span id="modal-item-count">所持数: 0個</span>
+      </div>
+
+      <p style="margin:6px 0; font-size:0.92rem;" id="modal-item-desc"></p>
+    </div>
+  </div>
+
+  <!-- モーダル2：展示棚アイテム選択ピッカー -->
+  <div class="modal-backdrop" id="picker-modal">
+    <div class="modal-box">
+      <button type="button" class="modal-close" id="btn-close-picker-modal">✕</button>
+      <h3 style="margin:0 0 8px;">🪵 棚に飾るアイテムを選択</h3>
+      <div style="display:flex; gap:8px;">
+        <input type="text" class="input-sketch" id="picker-search" placeholder="所持アイテムを検索...">
+        <button type="button" class="btn-secondary" style="padding:6px 12px; font-size:0.85rem;" id="btn-picker-remove">外す</button>
+      </div>
+      <div class="picker-grid" id="picker-grid"></div>
+    </div>
+  </div>
+
+  <div class="toast-msg" id="toast-msg"></div>
+
+  <script>
+    // =========================================================================
+    // 1. レアリティ・カテゴリ・台プリセット・内蔵データ定義
+    // =========================================================================
+    const RARITY_ORDER = ["N", "R", "VR", "SR", "UR"];
+    const RARITY_CONFIG = {
+      N:  { label: "N",  weight: 50, color: "#5c534c", bg: "#efeae1", capColor: "#ffd166" },
+      R:  { label: "R",  weight: 28, color: "#1d6f63", bg: "#dcfce7", capColor: "#6bcb77" },
+      VR: { label: "VR", weight: 14, color: "#1d4ed8", bg: "#dbeafe", capColor: "#5bc0eb" },
+      SR: { label: "SR", weight: 6,  color: "#7e22ce", bg: "#f3e8ff", capColor: "#b388eb" },
+      UR: { label: "UR", weight: 2,  color: "#b45309", bg: "#fef3c7", capColor: "#ff6b6b" }
+    };
+
+    const ITEM_CATEGORIES = ["不思議", "かわいい", "きもい", "こわい", "食べ物", "植物", "動物"];
+
+    // 10種類のガチャ台（30分ごとにランダム切り替え）
+    const MACHINE_PRESETS = [
+      { id: "m_mystery",     title: "ふしぎな世界のモヤモヤ台",     color: "#b388eb", filterType: "category",    category: "不思議" },
+      { id: "m_cute",        title: "ゆめかわ♡ファンシー台",         color: "#ff8fab", filterType: "category",    category: "かわいい" },
+      { id: "m_creepy",      title: "キモかわ！？奇妙な生物台",     color: "#90be6d", filterType: "category",    category: "きもい" },
+      { id: "m_scary",       title: "ゾクッと怪奇・こわい台",       color: "#6d597a", filterType: "category",    category: "こわい" },
+      { id: "m_food",        title: "もぐもぐグルメ・食べ物台",     color: "#ff9f1c", filterType: "category",    category: "食べ物" },
+      { id: "m_plant",       title: "ボタニカル・ふしぎ植物台",     color: "#52b788", filterType: "category",    category: "植物" },
+      { id: "m_animal",      title: "わくわくアニマル・動物台",     color: "#4cc9f0", filterType: "category",    category: "動物" },
+      { id: "m_all",         title: "なんでもアリ！全部入りDX台",   color: "#ff6b6b", filterType: "all" },
+      { id: "m_first_half",  title: "前半コレクション台（前半50%）", color: "#5bc0eb", filterType: "first_half" },
+      { id: "m_second_half", title: "後半コレクション台（後半50%）", color: "#f4a261", filterType: "second_half" }
+    ];
+
+    function normalizeRarity(raw) {
+      if (typeof raw === "string") {
+        const upper = raw.trim().toUpperCase();
+        if (RARITY_CONFIG[upper]) return upper;
+      }
+      if (typeof raw === "number") {
+        return RARITY_ORDER[Math.min(Math.max(1, raw), 5) - 1] || "N";
+      }
+      return "N";
+    }
+
+    function getRarityInfo(item) {
+      return RARITY_CONFIG[normalizeRarity(item && item.rarity)];
+    }
+
+    function getItemCategory(item) {
+      if (item && ITEM_CATEGORIES.includes(item.category)) {
+        return item.category;
+      }
+      if (item && Array.isArray(item.tags)) {
+        const matched = item.tags.find(t => ITEM_CATEGORIES.includes(t));
+        if (matched) return matched;
+      }
+      const text = `${(item && item.name) || ""}${(item && item.desc) || ""}`;
+      if (/ネコ|うさぎ|クラゲ|ハリネズミ|カラス|動物|イヌ|トリ|クマ/.test(text)) return "動物";
+      if (/おにぎり|食パン|めだまやき|カレー|食べ物|お菓子/.test(text)) return "食べ物";
+      if (/花|草|木|葉|サボテン|キノコ|植物|種/.test(text)) return "植物";
+      if (/おばけ|呪|闇|目玉|影|骸骨|こわい|怪奇|カラス/.test(text)) return "こわい";
+      if (/ぬめぬめ|粘液|指紋|虫|ぶつぶつ|きもい|練り消し|靴下/.test(text)) return "きもい";
+      if (/妖精|雲|かわいい|リボン|星|ハート|ハニワ/.test(text)) return "かわいい";
+      return ITEM_CATEGORIES[(Number(item && item.id) || 0) % ITEM_CATEGORIES.length];
+    }
+
+    const DEFAULT_ITEMS = [
+      { id: 1, name: "ノート隅の落書きネコ", series: "落書き生物", category: "動物", rarity: "N", desc: "授業中のノートの端から這い出してきた不思議な生物。" },
+      { id: 2, name: "足が生えたおにぎり", series: "落書き生物", category: "食べ物", rarity: "N", desc: "遠足のリュックから脱走した梅干し入りおにぎり。" },
+      { id: 3, name: "考えすぎる食パン", series: "落書き生物", category: "食べ物", rarity: "R", desc: "トースターに入るべきか毎朝30分悩んでいる。" },
+      { id: 4, name: "空飛ぶめだまやき", series: "落書き生物", category: "食べ物", rarity: "VR", desc: "黄身の浮力でふわふわと食卓の上を漂う。" },
+      { id: 5, name: "うさぎ風の雲", series: "落書き生物", category: "かわいい", rarity: "SR", desc: "晴れた日の午後にだけ現れる気まぐれな雲の精。" },
+      { id: 6, name: "深海の手描きクラゲ", series: "落書き生物", category: "動物", rarity: "UR", desc: "インクの海をゆらゆら泳ぐ半透明の生命体。" },
+
+      { id: 7, name: "少し曲がったスプーン", series: "日常のふしぎ", category: "不思議", rarity: "N", desc: "超能力ではなくカレーが硬すぎて曲がったスプーン。" },
+      { id: 8, name: "片方だけの靴下", series: "日常のふしぎ", category: "きもい", rarity: "N", desc: "洗濯機の向こう側の異世界から帰還した片割れ。" },
+      { id: 9, name: "無限に出るティッシュ箱", series: "日常のふしぎ", category: "不思議", rarity: "R", desc: "引いても引いても永遠に次の一枚が顔を出す。" },
+      { id: 10, name: "逆さまに回る目覚まし", series: "日常のふしぎ", category: "こわい", rarity: "VR", desc: "時間が戻るわけではないが、なぜか少し得した気分になる。" },
+      { id: 11, name: "秘密基地の合言葉メモ", series: "日常のふしぎ", category: "不思議", rarity: "SR", desc: "解読できるのは小学生時代の自分だけ。" },
+      { id: 12, name: "夕暮れのチャイム瓶", series: "日常のふしぎ", category: "かわいい", rarity: "UR", desc: "蓋を開けると午後5時の懐かしいチャイムが響く小瓶。" },
+
+      { id: 13, name: "ちびっこハニワ", series: "謎の遺物", category: "かわいい", rarity: "N", desc: "畑の隅から見つかった、やけに愛想の良い土偶。" },
+      { id: 14, name: "宇宙人の忘れ物アンテナ", series: "謎の遺物", category: "不思議", rarity: "N", desc: "ラジオの電波だけはすごくよく拾う謎の棒。" },
+      { id: 15, name: "ピラミッド型文鎮", series: "謎の遺物", category: "こわい", rarity: "R", desc: "テスト用紙が風で飛ばないように守ってくれる古代の力。" },
+      { id: 16, name: "しゃべる石ころ", series: "謎の遺物", category: "きもい", rarity: "VR", desc: "河原で拾った普通の石だが、たまに独り言をつぶやく。" },
+      { id: 17, name: "時空の歯車", series: "謎の遺物", category: "不思議", rarity: "SR", desc: "どの時計にも噛み合わないが、回すと心地よい音がする。" },
+      { id: 18, name: "黄金の落書き王冠", series: "謎の遺物", category: "かわいい", rarity: "UR", desc: "段ボールに金色の折り紙を貼って作られた伝説の王冠。" },
+
+      { id: 19, name: "練り消しモンスター", series: "文房具の精霊", category: "きもい", rarity: "N", desc: "消しカスを丸め続けて誕生した灰色の相棒。" },
+      { id: 20, name: "短くなった赤鉛筆", series: "文房具の精霊", category: "かわいい", rarity: "N", desc: "丸つけの達人。キャップがないと持てないほど短い。" },
+      { id: 21, name: "定規の剣", series: "文房具の精霊", category: "不思議", rarity: "R", desc: "15cmのプラスチック定規に伝説の勇者の魂が宿った。" },
+      { id: 22, name: "輪ゴム鉄砲マークII", series: "文房具の精霊", category: "こわい", rarity: "VR", desc: "割り箸3本で作られた連射機能付きの傑作。" },
+      { id: 23, name: "虹色マーカーの妖精", series: "文房具の精霊", category: "かわいい", rarity: "SR", desc: "7色のインクが混ざって不思議なグラデーションを描く。" },
+      { id: 24, name: "伝説の自由帳", series: "文房具の精霊", category: "不思議", rarity: "UR", desc: "白紙のページを開くたびに新しい落書きが生まれる魔導書。" },
+
+      { id: 25, name: "おしゃべりサボテン", series: "ふしぎ植物園", category: "植物", rarity: "N", desc: "水やりを忘れるとトゲを1本ずつ飛ばしてアピールしてくる。" },
+      { id: 26, name: "夜光キノコのぼうし", series: "ふしぎ植物園", category: "植物", rarity: "R", desc: "暗い押し入れの中でぽわっと緑色に光るきのこ。" },
+      { id: 27, name: "ねぼすけハリネズミ", series: "落書き生物", category: "動物", rarity: "R", desc: "丸まるとただの栗にしか見えないマイペースな小動物。" },
+      { id: 28, name: "真夜中の三つ目カラス", series: "謎の遺物", category: "こわい", rarity: "SR", desc: "時計が0時を回ると電柱の上からじっとこちらを見つめている。" }
+    ];
+
+    // =========================================================================
+    // 2. 定数・グローバル状態
+    // =========================================================================
+    const STORAGE_KEY = "mugen_gacha_save_v3";
+    const INTERVAL_MS = 30 * 60 * 1000; // 30分
+    const SHELF_SIZE = 15; // 3段 x 5列
+    const TEN_PULL_COST = 30; // 単発30回まわすと10連が1回解放
+
+    let ALL_ITEMS = [...DEFAULT_ITEMS];
+    let currentMachine = MACHINE_PRESETS[0];
+    let pendingCapsules = [];
+    let isSpinning = false;
+    let timeOffsetMs = 0;
+    let lastTimeSlot = -1;
+    let crankAngle = 0;
+    let domeCapsules = [];
+    let domeAnimFrame = null;
+    let catalogLimit = 24;
+    let pickerTargetSlot = 0;
+    let resetConfirmTimer = null;
+    let isResetConfirming = false;
+
+    let saveData = loadSaveData();
+
+    function loadSaveData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            inventory: parsed.inventory || {},
+            shelf: Array.isArray(parsed.shelf) && parsed.shelf.length === SHELF_SIZE
+              ? parsed.shelf
+              : Array(SHELF_SIZE).fill(null),
+            shelfTheme: parsed.shelfTheme || "wood",
+            totalPulls: Number(parsed.totalPulls) || 0,
+            tenPullProgress: Number(parsed.tenPullProgress) || 0,
+            soundEnabled: parsed.soundEnabled !== false
+          };
+        }
+      } catch (e) {
+        console.warn("Save load failed:", e);
+      }
+      return {
+        inventory: {},
+        shelf: Array(SHELF_SIZE).fill(null),
+        shelfTheme: "wood",
+        totalPulls: 0,
+        tenPullProgress: 0,
+        soundEnabled: true
+      };
+    }
+
+    function persistSaveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+      } catch (e) {
+        console.warn("Save persist failed:", e);
+      }
+    }
+
+    // =========================================================================
+    // 3. ユーティリティ（ゼロ埋め・Web Audio効果音・SVGフォールバック）
+    // =========================================================================
+    function padId(id) {
+      return String(id).padStart(3, "0");
+    }
+
+    let audioCtx = null;
+    function playTone(type) {
+      if (!saveData.soundEnabled) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === "crank") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(360, now + 0.06);
+          gain.gain.setValueAtTime(0.10, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.start(now);
+          osc.stop(now + 0.07);
+        } else if (type === "pop") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(420, now);
+          osc.frequency.exponentialRampToValueAtTime(760, now + 0.11);
+          gain.gain.setValueAtTime(0.13, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        } else if (type === "open") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.13);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        } else if (type === "fanfare") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          osc.frequency.setValueAtTime(783.99, now + 0.16);
+          osc.frequency.setValueAtTime(1046.5, now + 0.24);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+          osc.start(now);
+          osc.stop(now + 0.42);
+        }
+      } catch (e) {
+        // AudioContext制限時は無視
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const el = document.getElementById("toast-msg");
+      if (!el) return;
+      el.textContent = message;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove("show");
+      }, 2600);
+    }
+
+    function generateFallbackSvgUrl(item) {
+      const id = Number(item && item.id) || 1;
+      const palette = ["#ffd166", "#ff6b6b", "#5bc0eb", "#6bcb77", "#b388eb", "#ff9f1c", "#f4a261"];
+      const mainColor = palette[id % palette.length];
+      const subColor = palette[(id + 2) % palette.length];
+      const strokeColor = "#38322e";
+      const shapeType = id % 5;
+
+      let shapeSvg = "";
+      if (shapeType === 0) {
+        shapeSvg = `
+          <polygon points="32,44 38,22 52,36" fill="${mainColor}" stroke="${strokeColor}" stroke-width="3.5" stroke-linejoin="round"/>
+          <polygon points="88,44 82,22 68,36" fill="${mainColor}" stroke="${strokeColor}" stroke-width="3.5" stroke-linejoin="round"/>
+          <rect x="30" y="36" width="60" height="54" rx="24" fill="${mainColor}" stroke="${strokeColor}" stroke-width="3.5"/>
+        `;
+      } else if (shapeType === 1) {
+        shapeSvg = `
+          <polygon points="60,24 94,88 26,88" fill="${mainColor}" stroke="${strokeColor}" stroke-width="3.5" stroke-linejoin="round"/>
+          <rect x="47" y="70" width="26" height="18" rx="3" fill="#38322e"/>
+        `;
+      } else if (shapeType === 2) {
+        shapeSvg = `
+          <circle cx="44" cy="62" r="20" fill="${mainColor}" stroke="${strokeColor}" stroke-width="3.5"/>
+          <circle cx="76" cy="62" r="20" fill="${mainColor}" stroke="${strokeColor}" stroke-width="3.5"/>
+          <circle cx="60" cy="48" r="22" fill="${mainColor}" stroke="${strokeColor}" stroke-width="3.5"/>
+          <circle cx="44" cy="62" r="18" fill="${mainColor}"/>
+          <circle cx="76" cy="62" r="18" fill="${mainColor}"/>
+        `;
+      } else if (shapeType === 3) {
+        shapeSvg = `
+          <polygon points="60,20 71,44 96,47 77,65 82,90 60,77 38,90 43,65 24,47 49,44" fill="${mainColor}" stroke="${strokeColor}" stroke-width="3.5" stroke-linejoin="round"/>
+        `;
+      } else {
+        shapeSvg = `
+          <rect x="48" y="22" width="24" height="10" rx="3" fill="${subColor}" stroke="${strokeColor}" stroke-width="3"/>
+          <rect x="36" y="32" width="48" height="58" rx="14" fill="${mainColor}" stroke="${strokeColor}" stroke-width="3.5"/>
+        `;
+      }
+
+      const eyeStyle = (id % 3 === 0)
+        ? `<circle cx="50" cy="58" r="3.2" fill="${strokeColor}"/><circle cx="70" cy="58" r="3.2" fill="${strokeColor}"/><path d="M53 68 Q60 74 67 68" fill="none" stroke="${strokeColor}" stroke-width="3" stroke-linecap="round"/>`
+        : (id % 3 === 1)
+          ? `<circle cx="49" cy="57" r="4.5" fill="#fff" stroke="${strokeColor}" stroke-width="2"/><circle cx="50" cy="57" r="2" fill="${strokeColor}"/><circle cx="71" cy="57" r="4.5" fill="#fff" stroke="${strokeColor}" stroke-width="2"/><circle cx="70" cy="57" r="2" fill="${strokeColor}"/><line x1="53" y1="69" x2="67" y2="67" stroke="${strokeColor}" stroke-width="3" stroke-linecap="round"/>`
+          : `<path d="M45 58 L53 58 M67 58 L75 58" stroke="${strokeColor}" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="68" r="3.5" fill="none" stroke="${strokeColor}" stroke-width="2.5"/>`;
+
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">${shapeSvg}${eyeStyle}</svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    function setItemImageWithFallback(imgEl, item) {
+      if (!imgEl || !item) return;
+      const filePath = `images/items/${padId(item.id)}.png`;
+      imgEl.onerror = () => {
+        imgEl.onerror = null;
+        imgEl.src = generateFallbackSvgUrl(item);
+      };
+      imgEl.src = filePath;
+    }
+
+    // =========================================================================
+    // 4. 30分ごとの台ローテーション＆ドーム内カプセル物理シミュレーション
+    // =========================================================================
+    function getMachineForSlot(slot) {
+      const len = MACHINE_PRESETS.length;
+      const hash = ((slot * 2654435761) >>> 0) % len;
+      const prevHash = (((slot - 1) * 2654435761) >>> 0) % len;
+      const idx = (hash === prevHash && len > 1) ? (hash + 1) % len : hash;
+      return MACHINE_PRESETS[idx];
+    }
+
+    function getPoolForMachine(machine) {
+      if (!machine || ALL_ITEMS.length === 0) return ALL_ITEMS;
+      if (machine.filterType === "category") {
+        const matched = ALL_ITEMS.filter(it => getItemCategory(it) === machine.category);
+        return matched.length > 0 ? matched : ALL_ITEMS;
+      }
+      if (machine.filterType === "first_half") {
+        const half = Math.max(1, Math.ceil(ALL_ITEMS.length / 2));
+        return ALL_ITEMS.slice(0, half);
+      }
+      if (machine.filterType === "second_half") {
+        const half = Math.floor(ALL_ITEMS.length / 2);
+        const sliced = ALL_ITEMS.slice(half);
+        return sliced.length > 0 ? sliced : ALL_ITEMS;
+      }
+      return ALL_ITEMS;
+    }
+
+    // ドーム内にカプセルを物理シミュレーション（重力＋衝突解決）で下から自然に積み上げる
+    function getDomeMetrics() {
+      const dome = document.getElementById("machine-dome");
+      const width = (dome && dome.clientWidth) || (window.innerWidth <= 720 ? 254 : 240);
+      const height = (dome && dome.clientHeight) || (window.innerWidth <= 720 ? 118 : 155);
+      const diameter = window.innerWidth <= 720 ? 27 : 33;
+      const radius = diameter / 2;
+      return {
+        dome,
+        width,
+        height,
+        diameter,
+        radius,
+        minX: radius + 2,
+        maxX: width - radius - 2,
+        minY: radius + 2,
+        maxY: height - radius - 2
+      };
+    }
+
+    function stepDomePhysics(metrics, subSteps) {
+      const { diameter, minX, maxX, minY, maxY } = metrics;
+      const minDist = diameter;
+      const gravity = 0.42;
+
+      for (let s = 0; s < subSteps; s++) {
+        for (let i = 0; i < domeCapsules.length; i++) {
+          const c = domeCapsules[i];
+          c.vy += gravity;
+          c.vx *= 0.94;
+          c.vy *= 0.94;
+          c.vrot *= 0.92;
+
+          c.x += c.vx;
+          c.y += c.vy;
+          c.rot += c.vrot + c.vx * 1.8;
+
+          if (c.x < minX) {
+            c.x = minX;
+            c.vx = Math.abs(c.vx) * 0.25;
+          } else if (c.x > maxX) {
+            c.x = maxX;
+            c.vx = -Math.abs(c.vx) * 0.25;
+          }
+
+          if (c.y > maxY) {
+            c.y = maxY;
+            c.vy = 0;
+            c.vx *= 0.78;
+            c.vrot *= 0.75;
+          } else if (c.y < minY) {
+            c.y = minY;
+            c.vy = Math.abs(c.vy) * 0.2;
+          }
+        }
+
+        // 球同士の重なり解消（複数回反復して空中浮遊やめり込みを防ぐ）
+        for (let iter = 0; iter < 5; iter++) {
+          for (let i = 0; i < domeCapsules.length; i++) {
+            const a = domeCapsules[i];
+            for (let j = i + 1; j < domeCapsules.length; j++) {
+              const b = domeCapsules[j];
+              const dx = b.x - a.x;
+              const dy = b.y - a.y;
+              const distSq = dx * dx + dy * dy;
+              if (distSq < minDist * minDist) {
+                const dist = Math.sqrt(distSq) || 0.001;
+                const nx = dx / dist;
+                const ny = dy / dist;
+                const overlap = (minDist - dist) * 0.52;
+
+                a.x -= nx * overlap;
+                a.y -= ny * overlap;
+                b.x += nx * overlap;
+                b.y += ny * overlap;
+
+                // 接触時の自然な横滑り・転がり伝達
+                const rvx = b.vx - a.vx;
+                const rvy = b.vy - a.vy;
+                const vn = rvx * nx + rvy * ny;
+                if (vn < 0) {
+                  const imp = vn * 0.35;
+                  a.vx += nx * imp;
+                  a.vy += ny * imp;
+                  b.vx -= nx * imp;
+                  b.vy -= ny * imp;
+                }
+              }
+            }
+          }
+
+          // 押し出し後に壁・床からはみ出た分を補正
+          for (let i = 0; i < domeCapsules.length; i++) {
+            const c = domeCapsules[i];
+            if (c.x < minX) c.x = minX;
+            if (c.x > maxX) c.x = maxX;
+            if (c.y > maxY) {
+              c.y = maxY;
+              if (c.vy > 0) c.vy = 0;
+            }
+            if (c.y < minY) c.y = minY;
+          }
+        }
+      }
+    }
+
+    function applyDomeTransforms(metrics) {
+      const { radius } = metrics;
+      for (let i = 0; i < domeCapsules.length; i++) {
+        const c = domeCapsules[i];
+        if (!c.el) continue;
+        const tx = (c.x - radius).toFixed(1);
+        const ty = (c.y - radius).toFixed(1);
+        const rot = c.rot.toFixed(1);
+        c.el.style.transform = `translate3d(${tx}px, ${ty}px, 0) rotate(${rot}deg)`;
+      }
+    }
+
+    function startDomePhysicsLoop() {
+      if (domeAnimFrame) cancelAnimationFrame(domeAnimFrame);
+      let idleFrames = 0;
+
+      const tick = () => {
+        const metrics = getDomeMetrics();
+        if (!metrics.dome || domeCapsules.length === 0) {
+          domeAnimFrame = null;
+          return;
+        }
+
+        stepDomePhysics(metrics, 1);
+        applyDomeTransforms(metrics);
+
+        let maxSpeed = 0;
+        for (let i = 0; i < domeCapsules.length; i++) {
+          const c = domeCapsules[i];
+          const spd = Math.abs(c.vx) + Math.abs(c.vy);
+          if (spd > maxSpeed) maxSpeed = spd;
+        }
+
+        if (!isSpinning && maxSpeed < 0.08) {
+          idleFrames += 1;
+        } else {
+          idleFrames = 0;
+        }
+
+        if (idleFrames > 18) {
+          domeAnimFrame = null;
+          return;
+        }
+        domeAnimFrame = requestAnimationFrame(tick);
+      };
+
+      domeAnimFrame = requestAnimationFrame(tick);
+    }
+
+    function stirDomeCapsules() {
+      const metrics = getDomeMetrics();
+      if (!metrics.dome || domeCapsules.length === 0) return;
+
+      const spanY = Math.max(1, metrics.maxY - metrics.minY);
+      domeCapsules.forEach(c => {
+        const depthRatio = (c.y - metrics.minY) / spanY; // 下にあるカプセルほど強く持ち上げる
+        c.vy = -(2.2 + Math.random() * 2.6 + depthRatio * 1.7);
+        c.vx = (Math.random() - 0.5) * 5.4;
+        c.vrot = (Math.random() - 0.5) * 28;
+      });
+      startDomePhysicsLoop();
+    }
+
+    function renderDomeCapsules() {
+      const metrics = getDomeMetrics();
+      const { dome, width, height, diameter, minX, maxX, minY, maxY } = metrics;
+      if (!dome) return;
+
+      if (domeAnimFrame) {
+        cancelAnimationFrame(domeAnimFrame);
+        domeAnimFrame = null;
+      }
+
+      const colors = ["#ffd166", "#ff6b6b", "#5bc0eb", "#6bcb77", "#b388eb", "#ff9f1c"];
+      const count = Math.max(14, Math.floor((width * height * 0.52) / (diameter * diameter)));
+      domeCapsules = [];
+
+      for (let i = 0; i < count; i++) {
+        domeCapsules.push({
+          x: minX + Math.random() * Math.max(1, maxX - minX),
+          y: minY + Math.random() * Math.max(1, (maxY - minY) * 0.85),
+          vx: (Math.random() - 0.5) * 2,
+          vy: 0,
+          rot: Math.floor(Math.random() * 360) - 180,
+          vrot: 0,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          el: null
+        });
+      }
+
+      // 初期配置が空中に浮かないよう、事前に物理演算を回して底へしっかり落ち着かせる
+      stepDomePhysics(metrics, 110);
+
+      dome.innerHTML = "";
+      const frag = document.createDocumentFragment();
+      domeCapsules.forEach(c => {
+        const span = document.createElement("span");
+        span.className = "deco-capsule";
+        span.style.setProperty("--cap-size", `${diameter}px`);
+        span.style.setProperty("--cap-color", c.color);
+        c.el = span;
+        frag.appendChild(span);
+      });
+      dome.appendChild(frag);
+      applyDomeTransforms(metrics);
+    }
+
+    function updateTimerAndMachine(forceRefresh) {
+      const now = Date.now() + timeOffsetMs;
+      const slot = Math.floor(now / INTERVAL_MS);
+      const remainMs = INTERVAL_MS - (now % INTERVAL_MS);
+
+      const mins = String(Math.floor(remainMs / 60000)).padStart(2, "0");
+      const secs = String(Math.floor((remainMs % 60000) / 1000)).padStart(2, "0");
+
+      const clockEl = document.getElementById("countdown-clock");
+      const barEl = document.getElementById("countdown-bar");
+      if (clockEl) clockEl.textContent = `${mins}:${secs}`;
+      if (barEl) barEl.style.width = `${((remainMs / INTERVAL_MS) * 100).toFixed(1)}%`;
+
+      if (slot !== lastTimeSlot || forceRefresh) {
+        lastTimeSlot = slot;
+        currentMachine = getMachineForSlot(slot);
+
+        const bodyEl = document.getElementById("machine-body");
+        const plateEl = document.getElementById("active-machine-plate");
+        if (bodyEl) bodyEl.style.backgroundColor = currentMachine.color;
+        if (plateEl) plateEl.textContent = currentMachine.title;
+        renderDomeCapsules();
+      }
+    }
+
+    // =========================================================================
+    // 5. ガチャ抽選・ハンドル2回転演出・カプセルタップ開封
+    // =========================================================================
+    function pickWeightedItem(pool) {
+      const source = pool && pool.length > 0 ? pool : ALL_ITEMS;
+      let totalWeight = 0;
+      const weights = source.map(item => {
+        const w = getRarityInfo(item).weight;
+        totalWeight += w;
+        return w;
+      });
+      let r = Math.random() * totalWeight;
+      for (let i = 0; i < source.length; i++) {
+        r -= weights[i];
+        if (r <= 0) return source[i];
+      }
+      return source[source.length - 1];
+    }
+
+    function hasUnopenedCapsules() {
+      return pendingCapsules.some(cap => !cap.opened);
+    }
+
+    function updatePullButtonsState() {
+      const unopened = hasUnopenedCapsules();
+      const locked = isSpinning || unopened;
+
+      const crankBtn = document.getElementById("crank-wheel");
+      const pull1Btn = document.getElementById("btn-pull-1");
+      const pull10Btn = document.getElementById("btn-pull-10");
+      const lockNotice = document.getElementById("pull-lock-notice");
+
+      if (crankBtn) {
+        crankBtn.disabled = locked;
+        crankBtn.classList.toggle("waiting-open", unopened && !isSpinning);
+      }
+      if (pull1Btn) {
+        pull1Btn.disabled = locked;
+      }
+      if (pull10Btn) {
+        const ready10 = saveData.tenPullProgress >= TEN_PULL_COST;
+        pull10Btn.disabled = locked || !ready10;
+        if (ready10) {
+          pull10Btn.textContent = "🔥 10連を回す！（1回OK）";
+        } else {
+          const remain = Math.max(0, TEN_PULL_COST - saveData.tenPullProgress);
+          pull10Btn.textContent = `🔥 10連（あと${remain}回）`;
+        }
+      }
+      if (lockNotice) {
+        lockNotice.classList.toggle("visible", unopened && !isSpinning);
+      }
+    }
+
+    function pullGacha(count) {
+      if (isSpinning) return;
+      if (hasUnopenedCapsules()) {
+        showToast("先に出てきたカプセルをタップして開けてね！");
+        return;
+      }
+
+      if (count === 10) {
+        if (saveData.tenPullProgress < TEN_PULL_COST) {
+          showToast(`あと${TEN_PULL_COST - saveData.tenPullProgress}回まわすと10連が解放されます`);
+          return;
+        }
+        saveData.tenPullProgress -= TEN_PULL_COST;
+      } else {
+        saveData.tenPullProgress = Math.min(TEN_PULL_COST, saveData.tenPullProgress + 1);
+      }
+
+      isSpinning = true;
+      updatePullButtonsState();
+
+      const crankEl = document.getElementById("crank-wheel");
+      const chuteEl = document.getElementById("exit-chute");
+      if (chuteEl) chuteEl.innerHTML = "";
+
+      const pool = getPoolForMachine(currentMachine);
+      const nextCapsules = [];
+
+      for (let i = 0; i < count; i++) {
+        const item = pickWeightedItem(pool);
+        const rarityInfo = getRarityInfo(item);
+        const prevCount = saveData.inventory[item.id] || 0;
+        const newCount = prevCount + 1;
+        saveData.inventory[item.id] = newCount;
+        saveData.totalPulls += 1;
+
+        const endRot = Math.floor(Math.random() * 360) - 180;
+        const spinDelta = (Math.random() < 0.5 ? -1 : 1) * (120 + Math.floor(Math.random() * 120));
+
+        nextCapsules.push({
+          item,
+          rarityInfo,
+          capColor: rarityInfo.capColor,
+          startRot: endRot + spinDelta,
+          endRot,
+          isNew: prevCount === 0,
+          newCount,
+          opened: false,
+          animated: false
+        });
+      }
+
+      persistSaveData();
+
+      // ハンドルを計2回転（半回転180度＋ちょっとストップ × 4回）させるテンポの良い演出
+      const stepHalfTurn = (stepIndex) => {
+        if (stepIndex >= 4) {
+          isSpinning = false;
+          pendingCapsules = nextCapsules;
+
+          if (chuteEl && pendingCapsules.length > 0) {
+            const firstCap = pendingCapsules[0];
+            chuteEl.innerHTML = `<div class="dropped-capsule" style="--start-rot:${firstCap.startRot}deg; --end-rot:${firstCap.endRot}deg; background: linear-gradient(180deg, ${firstCap.capColor} 50%, #fff 50%);"></div>`;
+          }
+
+          playTone("pop");
+          updatePullButtonsState();
+          renderPullResults();
+          return;
+        }
+
+        crankAngle += 180;
+        if (crankEl) {
+          crankEl.style.transform = `rotate(${crankAngle}deg)`;
+        }
+        stirDomeCapsules();
+        playTone("crank");
+
+        setTimeout(() => stepHalfTurn(stepIndex + 1), 220);
+      };
+
+      stepHalfTurn(0);
+    }
+
+    function openCapsule(index) {
+      const cap = pendingCapsules[index];
+      if (!cap || cap.opened) return;
+
+      cap.opened = true;
+      if (cap.rarityInfo.label === "UR" || cap.rarityInfo.label === "SR") {
+        playTone("fanfare");
+      } else {
+        playTone("open");
+      }
+
+      if (!hasUnopenedCapsules()) {
+        const chuteEl = document.getElementById("exit-chute");
+        if (chuteEl) chuteEl.innerHTML = "";
+      }
+
+      updateHeaderStats();
+      updatePullButtonsState();
+      renderPullResults();
+    }
+
+    function openAllCapsules() {
+      let openedAny = false;
+      let hasHighRarity = false;
+      pendingCapsules.forEach(cap => {
+        if (!cap.opened) {
+          cap.opened = true;
+          openedAny = true;
+          if (cap.rarityInfo.label === "UR" || cap.rarityInfo.label === "SR") {
+            hasHighRarity = true;
+          }
+        }
+      });
+      if (!openedAny) return;
+
+      const chuteEl = document.getElementById("exit-chute");
+      if (chuteEl) chuteEl.innerHTML = "";
+
+      playTone(hasHighRarity ? "fanfare" : "open");
+
+      updateHeaderStats();
+      updatePullButtonsState();
+      renderPullResults();
+    }
+
+    function renderPullResults() {
+      const box = document.getElementById("result-box");
+      if (!box) return;
+
+      if (!pendingCapsules || pendingCapsules.length === 0) {
+        box.innerHTML = `
+          <p style="margin:0; font-weight:700; color:var(--ink-light);">
+            ハンドルか「まわす」ボタンを押して<br>出てきたカプセルをタップして開けよう！
+          </p>`;
+        return;
+      }
+
+      const unopenedCount = pendingCapsules.filter(c => !c.opened).length;
+      let topBarHtml = "";
+      if (unopenedCount > 0) {
+        topBarHtml = `
+          <div style="width:100%; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+            <span style="font-size:0.84rem; font-weight:900;">👇 カプセルをタップして開封（残り ${unopenedCount}個）</span>
+            ${unopenedCount > 1 ? `<button type="button" class="btn-secondary" style="padding:5px 12px; font-size:0.8rem;" id="btn-open-all-caps">✨ まとめて開封</button>` : ""}
+          </div>`;
+      } else {
+        topBarHtml = `
+          <div style="width:100%; text-align:left; font-size:0.82rem; font-weight:900; color:var(--ink-light); margin-bottom:8px;">
+            ✅ 開封完了！カードをタップすると詳細が見られます
+          </div>`;
+      }
+
+      const grid = document.createElement("div");
+      grid.className = "result-grid";
+
+      pendingCapsules.forEach((cap, idx) => {
+        if (!cap.opened) {
+          const shouldFall = !cap.animated;
+          cap.animated = true;
+
+          const capEl = document.createElement("div");
+          capEl.className = "capsule-card";
+          capEl.innerHTML = `
+            <div class="capsule-orb${shouldFall ? " falling" : ""}" style="--cap-color:${cap.capColor}; --start-rot:${cap.startRot}deg; --end-rot:${cap.endRot}deg;"></div>
+            <span class="tap-open-pill">タップで開封</span>
+          `;
+          capEl.addEventListener("click", () => openCapsule(idx));
+          grid.appendChild(capEl);
+        } else {
+          const item = cap.item;
+          const rInfo = cap.rarityInfo;
+          const card = document.createElement("div");
+          card.className = "result-item-card";
+          card.innerHTML = `
+            ${cap.isNew ? '<span class="badge-new">NEW!</span>' : ""}
+            <div style="margin-bottom:2px;">
+              <span class="rarity-pill" style="color:${rInfo.color}; background:${rInfo.bg};">${rInfo.label}</span>
+            </div>
+            <img alt="${item.name}">
+            <div style="font-size:0.8rem; font-weight:900; line-height:1.2; margin-top:4px;">${item.name}</div>
+            <div style="font-size:0.72rem; font-weight:700; color:var(--ink-light); margin-top:2px;">
+              所持数: ${cap.newCount}個
+            </div>
+          `;
+          const img = card.querySelector("img");
+          setItemImageWithFallback(img, item);
+          card.addEventListener("click", () => openItemModal(item.id));
+          grid.appendChild(card);
+        }
+      });
+
+      box.innerHTML = topBarHtml;
+      box.appendChild(grid);
+
+      const openAllBtn = document.getElementById("btn-open-all-caps");
+      if (openAllBtn) {
+        openAllBtn.addEventListener("click", openAllCapsules);
+      }
+    }
+
+    // =========================================================================
+    // 6. マイ展示棚（所持数上限付き自由配置・おまかせ配置・テーマ変更）
+    // =========================================================================
+    function getShelfCountMap() {
+      const counts = {};
+      saveData.shelf.forEach(id => {
+        if (id !== null && id !== undefined) {
+          counts[id] = (counts[id] || 0) + 1;
+        }
+      });
+      return counts;
+    }
+
+    function renderShelf() {
+      const wall = document.getElementById("shelf-wall");
+      if (!wall) return;
+
+      wall.className = `shelf-wall theme-${saveData.shelfTheme}`;
+      const themeSelect = document.getElementById("shelf-theme-select");
+      if (themeSelect) themeSelect.value = saveData.shelfTheme;
+
+      wall.innerHTML = "";
+      const itemMap = new Map(ALL_ITEMS.map(it => [it.id, it]));
+
+      for (let tier = 0; tier < 3; tier++) {
+        const tierDiv = document.createElement("div");
+        tierDiv.className = "shelf-tier";
+
+        const slotsDiv = document.createElement("div");
+        slotsDiv.className = "shelf-slots";
+
+        for (let col = 0; col < 5; col++) {
+          const slotIdx = tier * 5 + col;
+          const itemId = saveData.shelf[slotIdx];
+          const item = itemId ? itemMap.get(itemId) : null;
+
+          const slotEl = document.createElement("div");
+          slotEl.className = `shelf-slot${item ? " occupied" : ""}`;
+
+          if (item) {
+            slotEl.innerHTML = `
+              <img alt="${item.name}">
+              <div class="shelf-slot-label">${item.name}</div>
+            `;
+            setItemImageWithFallback(slotEl.querySelector("img"), item);
+          } else {
+            slotEl.innerHTML = `<span style="font-size:1.1rem; opacity:0.4;">＋</span>`;
+          }
+
+          slotEl.addEventListener("click", () => openShelfPicker(slotIdx));
+          slotsDiv.appendChild(slotEl);
+        }
+
+        const plankDiv = document.createElement("div");
+        plankDiv.className = "shelf-plank";
+
+        tierDiv.appendChild(slotsDiv);
+        tierDiv.appendChild(plankDiv);
+        wall.appendChild(tierDiv);
+      }
+    }
+
+    function openShelfPicker(slotIdx) {
+      pickerTargetSlot = slotIdx;
+      const modal = document.getElementById("picker-modal");
+      const searchInput = document.getElementById("picker-search");
+      if (searchInput) searchInput.value = "";
+      renderPickerGrid("");
+      if (modal) modal.classList.add("open");
+    }
+
+    function renderPickerGrid(queryText) {
+      const grid = document.getElementById("picker-grid");
+      if (!grid) return;
+
+      const q = (queryText || "").trim().toLowerCase();
+      const placedMap = getShelfCountMap();
+      const currentSlotItemId = saveData.shelf[pickerTargetSlot];
+      if (currentSlotItemId && placedMap[currentSlotItemId]) {
+        placedMap[currentSlotItemId] -= 1;
+      }
+
+      const ownedItems = ALL_ITEMS.filter(item => {
+        const owned = saveData.inventory[item.id] || 0;
+        if (owned <= 0) return false;
+        if (!q) return true;
+        return item.name.toLowerCase().includes(q) || padId(item.id).includes(q);
+      });
+
+      grid.innerHTML = "";
+      if (ownedItems.length === 0) {
+        grid.innerHTML = `<p style="grid-column:1/-1; text-align:center; color:var(--ink-light); font-size:0.85rem;">飾れる所持アイテムがありません</p>`;
+        return;
+      }
+
+      ownedItems.forEach(item => {
+        const owned = saveData.inventory[item.id] || 0;
+        const used = placedMap[item.id] || 0;
+        const remaining = Math.max(0, owned - used);
+        const exhausted = remaining <= 0;
+
+        const card = document.createElement("div");
+        card.className = `picker-item${exhausted ? " exhausted" : ""}`;
+        card.innerHTML = `
+          <img alt="${item.name}">
+          <div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${item.name}</div>
+          <div style="font-size:0.68rem; color:var(--ink-light);">残り配置可: ${remaining}/${owned}</div>
+        `;
+        setItemImageWithFallback(card.querySelector("img"), item);
+
+        card.addEventListener("click", () => {
+          if (exhausted) {
+            showToast(`「${item.name}」は所持数（${owned}個）すべて配置済みです`);
+            return;
+          }
+          saveData.shelf[pickerTargetSlot] = item.id;
+          persistSaveData();
+          renderShelf();
+          document.getElementById("picker-modal").classList.remove("open");
+          showToast(`「${item.name}」を棚に飾りました！`);
+        });
+
+        grid.appendChild(card);
+      });
+    }
+
+    function autoFillShelf() {
+      const availablePool = [];
+      ALL_ITEMS.forEach(item => {
+        const owned = Math.min(SHELF_SIZE, saveData.inventory[item.id] || 0);
+        for (let i = 0; i < owned; i++) {
+          availablePool.push(item.id);
+        }
+      });
+
+      if (availablePool.length === 0) {
+        showToast("まずはガチャを回してアイテムを集めよう！");
+        return;
+      }
+
+      for (let i = availablePool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [availablePool[i], availablePool[j]] = [availablePool[j], availablePool[i]];
+      }
+
+      saveData.shelf = Array(SHELF_SIZE).fill(null).map((_, idx) =>
+        idx < availablePool.length ? availablePool[idx] : null
+      );
+      persistSaveData();
+      renderShelf();
+      showToast("所持アイテムを棚におまかせ配置しました！");
+    }
+
+    function clearShelf() {
+      saveData.shelf = Array(SHELF_SIZE).fill(null);
+      persistSaveData();
+      renderShelf();
+      showToast("棚のアイテムをすべてしまいました");
+    }
+
+    // =========================================================================
+    // 7. 図鑑ギャラリー＆アイテム詳細モーダル
+    // =========================================================================
+    function populateSeriesFilter() {
+      const select = document.getElementById("catalog-series");
+      if (!select) return;
+      const currentVal = select.value;
+      const seriesSet = new Set(ALL_ITEMS.map(it => it.series).filter(Boolean));
+      select.innerHTML = `<option value="all">全シリーズ</option>`;
+      seriesSet.forEach(s => {
+        const opt = document.createElement("option");
+        opt.value = s;
+        opt.textContent = s;
+        select.appendChild(opt);
+      });
+      if ([...seriesSet].includes(currentVal)) {
+        select.value = currentVal;
+      }
+    }
+
+    function renderCatalog() {
+      const grid = document.getElementById("catalog-grid");
+      const loadMoreBtn = document.getElementById("btn-load-more");
+      if (!grid) return;
+
+      const query = (document.getElementById("catalog-search")?.value || "").trim().toLowerCase();
+      const filter = document.getElementById("catalog-filter")?.value || "all";
+      const series = document.getElementById("catalog-series")?.value || "all";
+
+      const filtered = ALL_ITEMS.filter(item => {
+        const count = saveData.inventory[item.id] || 0;
+
+        if (series !== "all" && item.series !== series) return false;
+        if (filter === "owned" && count === 0) return false;
+        if (filter === "unowned" && count > 0) return false;
+
+        if (query) {
+          const idStr = padId(item.id);
+          const matchName = count > 0 && item.name.toLowerCase().includes(query);
+          const matchId = idStr.includes(query) || String(item.id) === query;
+          if (!matchName && !matchId) return false;
+        }
+        return true;
+      });
+
+      const visibleList = filtered.slice(0, catalogLimit);
+      grid.innerHTML = "";
+
+      visibleList.forEach(item => {
+        const count = saveData.inventory[item.id] || 0;
+        const owned = count > 0;
+        const rInfo = getRarityInfo(item);
+
+        const card = document.createElement("div");
+        card.className = `catalog-card${owned ? "" : " unowned"}`;
+        card.innerHTML = `
+          <div class="catalog-id">
+            <span>No.${padId(item.id)}</span>
+            <span class="rarity-pill" style="color:${rInfo.color}; background:${rInfo.bg};">${rInfo.label}</span>
+          </div>
+          <img alt="${owned ? item.name : '未発見'}">
+          <div class="catalog-name">${owned ? item.name : "？？？"}</div>
+          <div class="count-badge">所持: ${count}個</div>
+        `;
+
+        setItemImageWithFallback(card.querySelector("img"), item);
+
+        card.addEventListener("click", () => {
+          if (!owned) {
+            showToast("まだ見つけていないアイテムです！");
+            return;
+          }
+          openItemModal(item.id);
+        });
+
+        grid.appendChild(card);
+      });
+
+      if (loadMoreBtn) {
+        loadMoreBtn.style.display = filtered.length > catalogLimit ? "inline-block" : "none";
+      }
+    }
+
+    function openItemModal(itemId) {
+      const item = ALL_ITEMS.find(it => it.id === itemId);
+      if (!item) return;
+
+      const count = saveData.inventory[item.id] || 0;
+      if (count <= 0) {
+        showToast("未所持のアイテムです");
+        return;
+      }
+
+      const rInfo = getRarityInfo(item);
+
+      document.getElementById("modal-item-meta").textContent =
+        `No.${padId(item.id)} / ${item.series || "シリーズなし"} / レアリティ: ${rInfo.label}`;
+      document.getElementById("modal-item-title").textContent = item.name;
+      document.getElementById("modal-item-count").textContent = `所持数: ${count}個`;
+      document.getElementById("modal-item-desc").textContent = item.desc || "";
+
+      setItemImageWithFallback(document.getElementById("modal-item-img"), item);
+      document.getElementById("item-modal").classList.add("open");
+    }
+
+    // =========================================================================
+    // 8. ヘッダーステータス＆外部 items.json 自動読み込み
+    // =========================================================================
+    function updateHeaderStats() {
+      let discovered = 0;
+      ALL_ITEMS.forEach(item => {
+        const count = saveData.inventory[item.id] || 0;
+        if (count > 0) discovered += 1;
+      });
+
+      const discEl = document.getElementById("stat-discovered");
+      const pullEl = document.getElementById("stat-pulls");
+      if (discEl) discEl.textContent = `${discovered} / ${ALL_ITEMS.length}`;
+      if (pullEl) pullEl.textContent = String(saveData.totalPulls);
+    }
+
+    async function tryLoadExternalItems() {
+      try {
+        const res = await fetch("items.json", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          ALL_ITEMS = data.map((raw, idx) => ({
+            id: Number(raw.id) || idx + 1,
+            name: String(raw.name || `なぞのアイテム #${idx + 1}`),
+            series: String(raw.series || "追加コレクション"),
+            category: raw.category || "",
+            rarity: normalizeRarity(raw.rarity),
+            desc: String(raw.desc || "")
+          }));
+          populateSeriesFilter();
+          updateTimerAndMachine(true);
+          updateHeaderStats();
+          renderShelf();
+          renderCatalog();
+          showToast(`外部データ items.json（${ALL_ITEMS.length}種）を読み込みました！`);
+        }
+      } catch (e) {
+        // items.json 未配置時は内蔵データで動作
+      }
+    }
+
+    // =========================================================================
+    // 9. イベントバインド＆初期化
+    // =========================================================================
+    function bindEvents() {
+      // タブ切り替え
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const target = btn.dataset.tab;
+          document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+          document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+          btn.classList.add("active");
+          const panel = document.getElementById(`tab-${target}`);
+          if (panel) panel.classList.add("active");
+
+          if (target === "gacha") renderDomeCapsules();
+          if (target === "shelf") renderShelf();
+          if (target === "catalog") renderCatalog();
+        });
+      });
+
+      let resizeTimer = null;
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => renderDomeCapsules(), 120);
+      });
+
+      // 効果音トグル
+      const soundBtn = document.getElementById("sound-toggle");
+      if (soundBtn) {
+        soundBtn.textContent = saveData.soundEnabled ? "🔊" : "🔇";
+        soundBtn.addEventListener("click", () => {
+          saveData.soundEnabled = !saveData.soundEnabled;
+          soundBtn.textContent = saveData.soundEnabled ? "🔊" : "🔇";
+          persistSaveData();
+          showToast(saveData.soundEnabled ? "効果音をオンにしました" : "効果音をオフにしました");
+        });
+      }
+
+      // ガチャ操作
+      document.getElementById("crank-wheel")?.addEventListener("click", () => pullGacha(1));
+      document.getElementById("btn-pull-1")?.addEventListener("click", () => pullGacha(1));
+      document.getElementById("btn-pull-10")?.addEventListener("click", () => pullGacha(10));
+      document.getElementById("exit-chute")?.addEventListener("click", () => {
+        if (hasUnopenedCapsules()) openAllCapsules();
+      });
+
+      // マイ展示棚操作
+      document.getElementById("shelf-theme-select")?.addEventListener("change", (e) => {
+        saveData.shelfTheme = e.target.value;
+        persistSaveData();
+        renderShelf();
+      });
+      document.getElementById("btn-shelf-auto")?.addEventListener("click", autoFillShelf);
+      document.getElementById("btn-shelf-clear")?.addEventListener("click", clearShelf);
+
+      // 図鑑検索・フィルター
+      document.getElementById("catalog-search")?.addEventListener("input", () => {
+        catalogLimit = 24;
+        renderCatalog();
+      });
+      document.getElementById("catalog-filter")?.addEventListener("change", () => {
+        catalogLimit = 24;
+        renderCatalog();
+      });
+      document.getElementById("catalog-series")?.addEventListener("change", () => {
+        catalogLimit = 24;
+        renderCatalog();
+      });
+      document.getElementById("btn-load-more")?.addEventListener("click", () => {
+        catalogLimit += 24;
+        renderCatalog();
+      });
+
+      // 詳細モーダル
+      document.getElementById("btn-close-item-modal")?.addEventListener("click", () => {
+        document.getElementById("item-modal").classList.remove("open");
+      });
+      document.getElementById("item-modal")?.addEventListener("click", (e) => {
+        if (e.target.id === "item-modal") e.target.classList.remove("open");
+      });
+
+      // 棚ピッカーモーダル
+      document.getElementById("btn-close-picker-modal")?.addEventListener("click", () => {
+        document.getElementById("picker-modal").classList.remove("open");
+      });
+      document.getElementById("picker-modal")?.addEventListener("click", (e) => {
+        if (e.target.id === "picker-modal") e.target.classList.remove("open");
+      });
+      document.getElementById("picker-search")?.addEventListener("input", (e) => {
+        renderPickerGrid(e.target.value);
+      });
+      document.getElementById("btn-picker-remove")?.addEventListener("click", () => {
+        saveData.shelf[pickerTargetSlot] = null;
+        persistSaveData();
+        renderShelf();
+        document.getElementById("picker-modal").classList.remove("open");
+        showToast("棚からアイテムを外しました");
+      });
+
+      // 開発テスト：30分スキップ
+      document.getElementById("btn-skip-30m")?.addEventListener("click", () => {
+        timeOffsetMs += INTERVAL_MS;
+        updateTimerAndMachine(true);
+        showToast(`台が「${currentMachine.title}」に切り替わりました！`);
+      });
+      document.getElementById("btn-reset-time")?.addEventListener("click", () => {
+        timeOffsetMs = 0;
+        updateTimerAndMachine(true);
+        showToast("現在時刻の台に戻しました");
+      });
+
+      // セーブデータ管理
+      document.getElementById("btn-export-save")?.addEventListener("click", () => {
+        const box = document.getElementById("save-code-box");
+        if (box) {
+          box.value = JSON.stringify(saveData);
+          box.select();
+          try {
+            document.execCommand("copy");
+            showToast("セーブコードを書き出してコピーしました！");
+          } catch (e) {
+            showToast("セーブコードを書き出しました！");
+          }
+        }
+      });
+
+      document.getElementById("btn-import-save")?.addEventListener("click", () => {
+        const box = document.getElementById("save-code-box");
+        if (!box || !box.value.trim()) {
+          showToast("先にセーブコードを貼り付けてください");
+          return;
+        }
+        try {
+          const parsed = JSON.parse(box.value.trim());
+          if (!parsed || typeof parsed !== "object" || !parsed.inventory) {
+            throw new Error("Invalid save format");
+          }
+          saveData = {
+            inventory: parsed.inventory || {},
+            shelf: Array.isArray(parsed.shelf) && parsed.shelf.length === SHELF_SIZE
+              ? parsed.shelf
+              : Array(SHELF_SIZE).fill(null),
+            shelfTheme: parsed.shelfTheme || "wood",
+            totalPulls: Number(parsed.totalPulls) || 0,
+            tenPullProgress: Number(parsed.tenPullProgress) || 0,
+            soundEnabled: parsed.soundEnabled !== false
+          };
+          persistSaveData();
+          updateHeaderStats();
+          updatePullButtonsState();
+          renderShelf();
+          renderCatalog();
+          showToast("セーブデータを復元しました！");
+        } catch (e) {
+          showToast("セーブコードの形式が正しくありません");
+        }
+      });
+
+      document.getElementById("btn-reset-save")?.addEventListener("click", (e) => {
+        const btn = e.currentTarget;
+        if (!isResetConfirming) {
+          isResetConfirming = true;
+          btn.textContent = "⚠️ 本当に初期化しますか？（もう一度タップ）";
+          clearTimeout(resetConfirmTimer);
+          resetConfirmTimer = setTimeout(() => {
+            isResetConfirming = false;
+            btn.textContent = "🗑️ データ初期化";
+          }, 4000);
+          return;
+        }
+        isResetConfirming = false;
+        clearTimeout(resetConfirmTimer);
+        btn.textContent = "🗑️ データ初期化";
+
+        saveData = {
+          inventory: {},
+          shelf: Array(SHELF_SIZE).fill(null),
+          shelfTheme: "wood",
+          totalPulls: 0,
+          tenPullProgress: 0,
+          soundEnabled: saveData.soundEnabled
+        };
+        pendingCapsules = [];
+        persistSaveData();
+        const chuteEl = document.getElementById("exit-chute");
+        if (chuteEl) chuteEl.innerHTML = "";
+        updateHeaderStats();
+        updatePullButtonsState();
+        renderPullResults();
+        renderShelf();
+        renderCatalog();
+        showToast("セーブデータを初期化しました");
+      });
+    }
+
+    function initApp() {
+      populateSeriesFilter();
+      updateTimerAndMachine(true);
+      updateHeaderStats();
+      updatePullButtonsState();
+      renderShelf();
+      renderCatalog();
+      bindEvents();
+      setInterval(() => updateTimerAndMachine(false), 1000);
+      tryLoadExternalItems();
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
