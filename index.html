@@ -287,6 +287,37 @@
       z-index: 3;
     }
 
+    .sold-out-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(56, 50, 46, 0.65);
+      z-index: 4;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 4px;
+      color: #fff;
+      pointer-events: none;
+    }
+
+    .sold-out-overlay.visible {
+      display: flex;
+    }
+
+    .sold-out-stamp {
+      background: var(--accent-red);
+      color: #fff;
+      border: 2.5px solid #fff;
+      border-radius: 10px;
+      padding: 4px 14px;
+      font-size: 1.15rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      transform: rotate(-8deg);
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+    }
+
     .deco-capsule {
       position: absolute;
       left: 0;
@@ -330,13 +361,35 @@
       border: 2px solid var(--ink);
       border-radius: 10px;
       padding: 6px 8px;
-      margin: 10px 0;
+      margin: 10px 0 6px;
       font-weight: 900;
-      font-size: 0.92rem;
+      font-size: 0.94rem;
       box-shadow: 2px 2px 0 var(--ink);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .machine-stock-pill {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 1px 10px;
+      margin-bottom: 8px;
+      font-size: 0.76rem;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .machine-stock-pill.low {
+      background: #fff3cd;
+      color: #b45309;
+    }
+
+    .machine-stock-pill.empty {
+      background: var(--ink);
+      color: #fff;
     }
 
     .crank-area {
@@ -443,7 +496,7 @@
       border-radius: 14px;
       padding: 12px 14px;
       font-family: inherit;
-      font-size: 0.98rem;
+      font-size: 0.96rem;
       font-weight: 900;
       color: var(--ink);
       cursor: pointer;
@@ -484,6 +537,11 @@
 
     .pull-lock-notice.visible {
       display: block;
+    }
+
+    .pull-lock-notice.soldout {
+      background: #ffe3e3;
+      color: #9b1c1c;
     }
 
     .result-box {
@@ -624,6 +682,22 @@
       font-size: 0.7rem;
       font-weight: 900;
       line-height: 1.35;
+    }
+
+    .tag-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin: 6px 0;
+    }
+
+    .tag-chip {
+      background: #f5f0e6;
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 0.74rem;
+      font-weight: 900;
     }
 
     /* マイ展示棚 */
@@ -1007,8 +1081,8 @@
       }
 
       .btn-primary, .btn-secondary {
-        padding: 10px 12px;
-        font-size: 0.92rem;
+        padding: 10px 10px;
+        font-size: 0.88rem;
         min-width: 0;
       }
 
@@ -1022,7 +1096,6 @@
         height: 64px;
       }
 
-      /* マイ展示棚：スマホでも1段5列を維持して棚板と揃える */
       .shelf-wall {
         padding: 12px 6px 16px;
       }
@@ -1131,8 +1204,15 @@
         <div class="gacha-stage">
           <!-- 左：ガチャ筐体 -->
           <div class="machine-body" id="machine-body">
-            <div class="machine-dome" id="machine-dome"></div>
+            <div class="machine-dome" id="machine-dome">
+              <div id="dome-capsules-layer"></div>
+              <div class="sold-out-overlay" id="sold-out-overlay">
+                <div class="sold-out-stamp">SOLD OUT</div>
+                <div style="font-size:0.75rem; font-weight:900;">次の台が登場するまで売り切れ</div>
+              </div>
+            </div>
             <div class="machine-plate" id="active-machine-plate">おたのしみガチャ台</div>
+            <div class="machine-stock-pill" id="machine-stock-pill">残りカプセル: 30 / 30個</div>
             <div class="crank-area">
               <button type="button" class="crank-wheel" id="crank-wheel" title="タップして回す！">
                 <div class="crank-bar"></div>
@@ -1144,7 +1224,7 @@
           <!-- 右：操作と排出結果 -->
           <div>
             <div class="pull-controls">
-              <button type="button" class="btn-primary" id="btn-pull-1">🎲 1回まわす（無料）</button>
+              <button type="button" class="btn-primary" id="btn-pull-1">🎲 1回まわす（残り30個）</button>
               <button type="button" class="btn-secondary" id="btn-pull-10" disabled>🔥 10連（あと30回）</button>
             </div>
             <div class="pull-lock-notice" id="pull-lock-notice">🔒 出てきたカプセルをすべて開けると次を回せます！</div>
@@ -1186,7 +1266,7 @@
     <section id="tab-catalog" class="tab-panel">
       <div class="sketch-card">
         <div class="catalog-controls">
-          <input type="text" class="input-sketch" id="catalog-search" placeholder="名前や番号で検索（例: 011, ハニワ）">
+          <input type="text" class="input-sketch" id="catalog-search" placeholder="名前・番号・タグで検索（例: 011, ハニワ, 不思議）">
           <select class="select-sketch" id="catalog-filter">
             <option value="all">すべて表示</option>
             <option value="owned">所持済みのみ</option>
@@ -1213,12 +1293,13 @@
           <img id="diag-img" src="" alt="診断" style="width:56px; height:56px; object-fit:contain; background:#fff; border:1px solid var(--ink); border-radius:8px; flex-shrink:0;">
           <div style="font-size:0.82rem; font-weight:700; min-width:0; word-break:break-all;" id="diag-status">読み込み確認中...</div>
         </div>
-        <div style="font-size:0.8rem; color:var(--ink-light); font-weight:700;" id="diag-json-status"></div>
+        <div style="font-size:0.8rem; color:var(--ink-light); font-weight:700; margin-bottom:4px;" id="diag-json-status"></div>
+        <div style="font-size:0.8rem; color:var(--ink-light); font-weight:700;" id="diag-tags-status"></div>
       </div>
 
       <div class="sketch-card">
         <h2 style="margin-top:0; font-size:1.15rem;">⏱️ 30分ローテーション動作確認（開発テスト用）</h2>
-        <p style="font-size:0.88rem;">実時間で30分待たずに台の切り替わり挙動を確認できます。</p>
+        <p style="font-size:0.88rem;">実時間で30分待たずに台の切り替わり・売り切れ復活の挙動を確認できます。</p>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn-secondary" id="btn-skip-30m">⏩ 時間を30分進める</button>
           <button type="button" class="btn-secondary" id="btn-reset-time">🔄 現在時刻に戻す</button>
@@ -1226,21 +1307,21 @@
       </div>
 
       <div class="sketch-card">
-        <h2 style="margin-top:0; font-size:1.15rem;">📂 GitHubで500枚以上の画像・データを運用する方法</h2>
+        <h2 style="margin-top:0; font-size:1.15rem;">📂 GitHubで500枚以上の画像・タグ別ガチャ台を運用する方法</h2>
         <p style="font-size:0.88rem;">
-          このHTMLと同じフォルダに <code>items.json</code> と <code>items</code> フォルダを配置するだけで、自動的に500件以上のデータへ切り替わります（<code>items/001.png</code>・<code>Items/001.png</code>・<code>001.png</code> 直置きのいずれにも対応）。
+          <code>items.json</code> の各アイテムに <code>"tags"</code> 配列を設定すると、1個でも登録されているタグと同じ名前のガチャ台が自動的に生成され、30分ごとのランダム抽選候補に追加されます。
         </p>
         <pre style="background:#f5f0e6; padding:10px; border-radius:10px; border:1.5px solid var(--ink); font-size:0.8rem; overflow-x:auto;">repository/
 ├── index.html          (このファイル)
-├── items.json          (70〜500件分のアイテム定義JSON)
+├── items.json          (タグ付きアイテム定義JSON)
 └── items/              (001.png 〜 500.png : アイテム画像)</pre>
-        <p style="font-size:0.85rem; font-weight:700; margin-bottom:4px;">items.json の記述フォーマット例（rarity: N/R/VR/SR/UR, category: 7分類）：</p>
+        <p style="font-size:0.85rem; font-weight:700; margin-bottom:4px;">items.json の記述フォーマット例（tagsに複数タグ指定可能 / rarity: N, R, VR, SR, UR）：</p>
         <textarea class="code-area" readonly>[
   {
     "id": 1,
     "name": "少し曲がったスプーン",
     "series": "日常のふしぎ",
-    "category": "不思議",
+    "tags": ["不思議", "日用品"],
     "rarity": "N",
     "desc": "超能力ではなくカレーが硬すぎて曲がったスプーン。"
   }
@@ -1264,7 +1345,8 @@
     <div class="modal-box">
       <button type="button" class="modal-close" id="btn-close-item-modal">✕</button>
       <div style="font-size:0.8rem; font-weight:900; color:var(--ink-light);" id="modal-item-meta">No.001 / シリーズ</div>
-      <h2 style="margin:4px 0 8px; font-size:1.3rem;" id="modal-item-title">アイテム名</h2>
+      <h2 style="margin:4px 0 6px; font-size:1.3rem;" id="modal-item-title">アイテム名</h2>
+      <div class="tag-chip-list" id="modal-item-tags"></div>
 
       <div class="orig-art-frame">
         <img id="modal-item-img" src="" alt="アイテム画像">
@@ -1295,7 +1377,7 @@
 
   <script>
     // =========================================================================
-    // 1. レアリティ・カテゴリ・台プリセット・内蔵データ定義
+    // 1. レアリティ・タグ抽出・動的ガチャ台生成・内蔵データ定義
     // =========================================================================
     const RARITY_ORDER = ["N", "R", "VR", "SR", "UR"];
     const RARITY_CONFIG = {
@@ -1306,20 +1388,10 @@
       UR: { label: "UR", weight: 2,  color: "#b45309", bg: "#fef3c7", capColor: "#ff6b6b" }
     };
 
-    const ITEM_CATEGORIES = ["不思議", "かわいい", "きもい", "こわい", "食べ物", "植物", "動物"];
-
-    // 10種類のガチャ台（30分ごとにランダム切り替え）
-    const MACHINE_PRESETS = [
-      { id: "m_mystery",     title: "ふしぎな世界のモヤモヤ台",     color: "#b388eb", filterType: "category",    category: "不思議" },
-      { id: "m_cute",        title: "ゆめかわ♡ファンシー台",         color: "#ff8fab", filterType: "category",    category: "かわいい" },
-      { id: "m_creepy",      title: "キモかわ！？奇妙な生物台",     color: "#90be6d", filterType: "category",    category: "きもい" },
-      { id: "m_scary",       title: "ゾクッと怪奇・こわい台",       color: "#6d597a", filterType: "category",    category: "こわい" },
-      { id: "m_food",        title: "もぐもぐグルメ・食べ物台",     color: "#ff9f1c", filterType: "category",    category: "食べ物" },
-      { id: "m_plant",       title: "ボタニカル・ふしぎ植物台",     color: "#52b788", filterType: "category",    category: "植物" },
-      { id: "m_animal",      title: "わくわくアニマル・動物台",     color: "#4cc9f0", filterType: "category",    category: "動物" },
-      { id: "m_all",         title: "なんでもアリ！全部入りDX台",   color: "#ff6b6b", filterType: "all" },
-      { id: "m_first_half",  title: "前半コレクション台（前半50%）", color: "#5bc0eb", filterType: "first_half" },
-      { id: "m_second_half", title: "後半コレクション台（後半50%）", color: "#f4a261", filterType: "second_half" }
+    const MACHINE_COLORS = [
+      "#b388eb", "#ff8fab", "#90be6d", "#6d597a", "#ff9f1c",
+      "#52b788", "#4cc9f0", "#ff6b6b", "#5bc0eb", "#f4a261",
+      "#e76f51", "#43aa8b", "#577590", "#f77f00", "#9b5de5"
     ];
 
     function normalizeRarity(raw) {
@@ -1337,70 +1409,122 @@
       return RARITY_CONFIG[normalizeRarity(item && item.rarity)];
     }
 
-    function getItemCategory(item) {
-      if (item && ITEM_CATEGORIES.includes(item.category)) {
-        return item.category;
+    // アイテムの tags / tag / category をすべて正規化してユニークなタグ配列として返す
+    function extractItemTags(item) {
+      if (!item) return [];
+      const tagSet = new Set();
+
+      const addRaw = (val) => {
+        if (Array.isArray(val)) {
+          val.forEach(v => addRaw(v));
+        } else if (typeof val === "string") {
+          val.split(/[,、\s ]+/).forEach(part => {
+            const trimmed = part.trim();
+            if (trimmed) tagSet.add(trimmed);
+          });
+        }
+      };
+
+      addRaw(item.tags);
+      addRaw(item.tag);
+      addRaw(item.category);
+
+      return [...tagSet];
+    }
+
+    function getColorForTag(tagName) {
+      let hash = 0;
+      const str = String(tagName || "");
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash) + str.charCodeAt(i);
+        hash |= 0;
       }
-      if (item && Array.isArray(item.tags)) {
-        const matched = item.tags.find(t => ITEM_CATEGORIES.includes(t));
-        if (matched) return matched;
+      return MACHINE_COLORS[Math.abs(hash) % MACHINE_COLORS.length];
+    }
+
+    // 登録アイテム内に1個でも存在するタグをすべて抽出し、同名のガチャ台リストを構築
+    function buildAvailableMachines() {
+      const tagCounts = new Map();
+      ALL_ITEMS.forEach(item => {
+        extractItemTags(item).forEach(tag => {
+          tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+        });
+      });
+
+      const machines = [];
+      tagCounts.forEach((count, tag) => {
+        if (count >= 1) {
+          machines.push({
+            id: `tag:${tag}`,
+            title: tag,
+            tag: tag,
+            color: getColorForTag(tag),
+            filterType: "tag"
+          });
+        }
+      });
+
+      // タグが1つも無い場合のフォールバック兼ミックス台
+      if (machines.length === 0) {
+        machines.push({
+          id: "all",
+          title: "なんでもアリ！全部入りDX",
+          tag: null,
+          color: "#ff6b6b",
+          filterType: "all"
+        });
       }
-      const text = `${(item && item.name) || ""}${(item && item.desc) || ""}`;
-      if (/ネコ|うさぎ|クラゲ|ハリネズミ|カラス|動物|イヌ|トリ|クマ/.test(text)) return "動物";
-      if (/おにぎり|食パン|めだまやき|カレー|食べ物|お菓子/.test(text)) return "食べ物";
-      if (/花|草|木|葉|サボテン|キノコ|植物|種/.test(text)) return "植物";
-      if (/おばけ|呪|闇|目玉|影|骸骨|こわい|怪奇|カラス/.test(text)) return "こわい";
-      if (/ぬめぬめ|粘液|指紋|虫|ぶつぶつ|きもい|練り消し|靴下/.test(text)) return "きもい";
-      if (/妖精|雲|かわいい|リボン|星|ハート|ハニワ/.test(text)) return "かわいい";
-      return ITEM_CATEGORIES[(Number(item && item.id) || 0) % ITEM_CATEGORIES.length];
+
+      return machines;
     }
 
     const DEFAULT_ITEMS = [
-      { id: 1, name: "少し曲がったスプーン", series: "日常のふしぎ", category: "不思議", rarity: "N", desc: "超能力ではなくカレーが硬すぎて曲がったスプーン。" },
-      { id: 2, name: "無限に出るティッシュ箱", series: "日常のふしぎ", category: "不思議", rarity: "N", desc: "引いても引いても永遠に次の一枚が顔を出す箱。" },
-      { id: 3, name: "どこにも刺さらない鍵", series: "日常のふしぎ", category: "不思議", rarity: "N", desc: "どの鍵穴にも合わないが、握りしめると少し安心する古びた鍵。" },
-      { id: 4, name: "裏表がないコイン", series: "日常のふしぎ", category: "不思議", rarity: "N", desc: "投げると必ずフチで直立して止まる不思議な硬貨。" },
-      { id: 5, name: "重力に逆らう消しゴム", series: "日常のふしぎ", category: "不思議", rarity: "R", desc: "机から落ちる瞬間にフワッと浮かんで元の場所に戻る。" },
-      { id: 6, name: "昨日を映す手鏡", series: "日常のふしぎ", category: "不思議", rarity: "R", desc: "覗き込むと現在の自分ではなく、昨日の寝癖姿が映っている。" },
-      { id: 7, name: "足音のする透明人間", series: "日常のふしぎ", category: "不思議", rarity: "R", desc: "姿は見えないが、スニーカーと足跡だけが見える。" },
-      { id: 8, name: "時空の歯車", series: "日常のふしぎ", category: "不思議", rarity: "VR", desc: "どの時計にも噛み合わないが、回すと懐かしいチャイムの音がする。" },
-      { id: 9, name: "秘密基地の合言葉メモ", series: "日常のふしぎ", category: "不思議", rarity: "SR", desc: "解読できるのは小学生時代の自分だけという伝説の暗号書。" },
-      { id: 10, name: "伝説の白紙自由帳", series: "日常のふしぎ", category: "不思議", rarity: "UR", desc: "ページを開くたびに勝手にかわいい落書きが湧き出てくる魔導書。" },
+      { id: 1, name: "少し曲がったスプーン", series: "日常のふしぎ", tags: ["不思議", "日用品"], rarity: "N", desc: "超能力ではなくカレーが硬すぎて曲がったスプーン。" },
+      { id: 2, name: "無限に出るティッシュ箱", series: "日常のふしぎ", tags: ["不思議", "日用品"], rarity: "N", desc: "引いても引いても永遠に次の一枚が顔を出す箱。" },
+      { id: 3, name: "どこにも刺さらない鍵", series: "日常のふしぎ", tags: ["不思議", "レトロ"], rarity: "N", desc: "どの鍵穴にも合わないが、握りしめると少し安心する古びた鍵。" },
+      { id: 4, name: "裏表がないコイン", series: "日常のふしぎ", tags: ["不思議"], rarity: "N", desc: "投げると必ずフチで直立して止まる不思議な硬貨。" },
+      { id: 5, name: "重力に逆らう消しゴム", series: "日常のふしぎ", tags: ["不思議", "文房具"], rarity: "R", desc: "机から落ちる瞬間にフワッと浮かんで元の場所に戻る。" },
+      { id: 6, name: "昨日を映す手鏡", series: "日常のふしぎ", tags: ["不思議", "レトロ"], rarity: "R", desc: "覗き込むと現在の自分ではなく、昨日の寝癖姿が映っている。" },
+      { id: 7, name: "足音のする透明人間", series: "日常のふしぎ", tags: ["不思議", "こわい"], rarity: "R", desc: "姿は見えないが、スニーカーと足跡だけが見える。" },
+      { id: 8, name: "時空の歯車", series: "日常のふしぎ", tags: ["不思議", "レトロ"], rarity: "VR", desc: "どの時計にも噛み合わないが、回すと懐かしいチャイムの音がする。" },
+      { id: 9, name: "秘密基地の合言葉メモ", series: "日常のふしぎ", tags: ["不思議", "文房具"], rarity: "SR", desc: "解読できるのは小学生時代の自分だけという伝説の暗号書。" },
+      { id: 10, name: "伝説の白紙自由帳", series: "日常のふしぎ", tags: ["不思議", "文房具"], rarity: "UR", desc: "ページを開くたびに勝手にかわいい落書きが湧き出てくる魔導書。" },
 
-      { id: 11, name: "ちびっこハニワ", series: "ゆめかわファンシー", category: "かわいい", rarity: "N", desc: "畑の隅から見つかった、やけに愛想が良く手を振る土偶。" },
-      { id: 12, name: "短くなった赤鉛筆", series: "ゆめかわファンシー", category: "かわいい", rarity: "N", desc: "丸つけの達人。キャップがないと持てないほどちびっこい。" },
-      { id: 13, name: "リボンつきお化け", series: "ゆめかわファンシー", category: "かわいい", rarity: "N", desc: "怖がらせようとしておめかしした結果、ただ可愛くなったお化け。" },
-      { id: 14, name: "星くずのこんぺいとう", series: "ゆめかわファンシー", category: "かわいい", rarity: "N", desc: "夜空から落ちてきたカケラを瓶に詰めたキラキラのお菓子。" },
-      { id: 15, name: "うさぎ風の雲", series: "ゆめかわファンシー", category: "かわいい", rarity: "R", desc: "晴れた日の午後にだけ現れる、耳がぴょこんと伸びた気まぐれな雲。" },
-      { id: 16, name: "夕暮れのチャイム瓶", series: "ゆめかわファンシー", category: "かわいい", rarity: "R", desc: "蓋を開けると午後5時の懐かしいチャイムが響くガラスの小瓶。" },
-      { id: 17, name: "ボタン目のくまぬいぐるみ", series: "ゆめかわファンシー", category: "かわいい", rarity: "R", desc: "少し綿がはみ出しているが、持ち主の秘密を全部守ってくれる相棒。" },
-      { id: 18, name: "虹色マーカーの妖精", series: "ゆめかわファンシー", category: "かわいい", rarity: "VR", desc: "7色のインクを混ぜて、ノートの上に不思議な虹をかける小さな妖精。" },
-      { id: 19, name: "お星さまのオルゴール", series: "ゆめかわファンシー", category: "かわいい", rarity: "SR", desc: "ネジを巻くと流れ星が部屋の中をゆっくり回り始める宝石箱。" },
-      { id: 20, name: "黄金の落書き王冠", series: "ゆめかわファンシー", category: "かわいい", rarity: "UR", desc: "段ボールと金色の折り紙で作られた、世界で一番尊い伝説の王冠。" },
+      { id: 11, name: "ちびっこハニワ", series: "ゆめかわファンシー", tags: ["かわいい", "レトロ"], rarity: "N", desc: "畑の隅から見つかった、やけに愛想が良く手を振る土偶。" },
+      { id: 12, name: "短くなった赤鉛筆", series: "ゆめかわファンシー", tags: ["かわいい", "文房具"], rarity: "N", desc: "丸つけの達人。キャップがないと持てないほどちびっこい。" },
+      { id: 13, name: "リボンつきお化け", series: "ゆめかわファンシー", tags: ["かわいい", "こわい"], rarity: "N", desc: "怖がらせようとしておめかしした結果、ただ可愛くなったお化け。" },
+      { id: 14, name: "星くずのこんぺいとう", series: "ゆめかわファンシー", tags: ["かわいい", "食べ物"], rarity: "N", desc: "夜空から落ちてきたカケラを瓶に詰めたキラキラのお菓子。" },
+      { id: 15, name: "うさぎ風の雲", series: "ゆめかわファンシー", tags: ["かわいい", "動物"], rarity: "R", desc: "晴れた日の午後にだけ現れる、耳がぴょこんと伸びた気まぐれな雲。" },
+      { id: 16, name: "夕暮れのチャイム瓶", series: "ゆめかわファンシー", tags: ["かわいい", "レトロ"], rarity: "R", desc: "蓋を開けると午後5時の懐かしいチャイムが響くガラスの小瓶。" },
+      { id: 17, name: "ボタン目のくまぬいぐるみ", series: "ゆめかわファンシー", tags: ["かわいい", "動物"], rarity: "R", desc: "少し綿がはみ出しているが、持ち主の秘密を全部守ってくれる相棒。" },
+      { id: 18, name: "虹色マーカーの妖精", series: "ゆめかわファンシー", tags: ["かわいい", "文房具"], rarity: "VR", desc: "7色のインクを混ぜて、ノートの上に不思議な虹をかける小さな妖精。" },
+      { id: 19, name: "お星さまのオルゴール", series: "ゆめかわファンシー", tags: ["かわいい", "レトロ"], rarity: "SR", desc: "ネジを巻くと流れ星が部屋の中をゆっくり回り始める宝石箱。" },
+      { id: 20, name: "黄金の落書き王冠", series: "ゆめかわファンシー", tags: ["かわいい"], rarity: "UR", desc: "段ボールと金色の折り紙で作られた、世界で一番尊い伝説の王冠。" },
 
-      { id: 21, name: "練り消しモンスター", series: "奇妙な生物図鑑", category: "きもい", rarity: "N", desc: "消しカスを1ヶ月間丸め続けて誕生した、ぐにゃぐにゃの灰色生物。" },
-      { id: 22, name: "片方だけの靴下", series: "奇妙な生物図鑑", category: "きもい", rarity: "N", desc: "洗濯機の裏側の異世界から帰還した、やけに自立心の強い靴下。" },
-      { id: 23, name: "目玉焼きの黄身だけ", series: "奇妙な生物図鑑", category: "きもい", rarity: "N", desc: "白身をどこかに置き忘れて、黄身だけでぷるぷる這い回る謎の物体。" },
-      { id: 24, name: "汗かきスライム", series: "奇妙な生物図鑑", category: "きもい", rarity: "N", desc: "緊張しいで、いつも表面がじっとりと水滴で濡れている半透明の生き物。" },
-      { id: 25, name: "しゃべる河原の石ころ", series: "奇妙な生物図鑑", category: "きもい", rarity: "R", desc: "普段はただの石だが、油断すると口を開けてボソッと独り言をつぶやく。" },
-      { id: 26, name: "足が生えた奥歯", series: "奇妙な生物図鑑", category: "きもい", rarity: "R", desc: "虫歯になりかけて歯茎から逃げ出した、小さな白い奥歯。" },
-      { id: 27, name: "うずまき指紋虫", series: "奇妙な生物図鑑", category: "きもい", rarity: "R", desc: "人間の親指の渦巻き模様がそのまま独立して動き出した平べったい虫。" },
-      { id: 28, name: "ぬめぬめ納豆おばけ", series: "奇妙な生物図鑑", category: "きもい", rarity: "VR", desc: "糸を引きながらネバネバと合体・分裂を繰り返す豆の集合体。" },
-      { id: 29, name: "百面相の粘土人間", series: "奇妙な生物図鑑", category: "きもい", rarity: "SR", desc: "見るたびに目と鼻と口の位置がバラバラに入れ替わる不気味な人形。" },
-      { id: 30, name: "深淵のギョロ目ゼリー", series: "奇妙な生物図鑑", category: "きもい", rarity: "UR", desc: "無数の小さな目玉がぷるぷる震えながらこちらを凝視する謎の生命体。" }
+      { id: 21, name: "練り消しモンスター", series: "奇妙な生物図鑑", tags: ["きもい", "文房具"], rarity: "N", desc: "消しカスを1ヶ月間丸め続けて誕生した、ぐにゃぐにゃの灰色生物。" },
+      { id: 22, name: "片方だけの靴下", series: "奇妙な生物図鑑", tags: ["きもい", "日用品"], rarity: "N", desc: "洗濯機の裏側の異世界から帰還した、やけに自立心の強い靴下。" },
+      { id: 23, name: "目玉焼きの黄身だけ", series: "奇妙な生物図鑑", tags: ["きもい", "食べ物"], rarity: "N", desc: "白身をどこかに置き忘れて、黄身だけでぷるぷる這い回る謎の物体。" },
+      { id: 24, name: "汗かきスライム", series: "奇妙な生物図鑑", tags: ["きもい"], rarity: "N", desc: "緊張しいで、いつも表面がじっとりと水滴で濡れている半透明の生き物。" },
+      { id: 25, name: "しゃべる河原の石ころ", series: "奇妙な生物図鑑", tags: ["きもい", "不思議"], rarity: "R", desc: "普段はただの石だが、油断すると口を開けてボソッと独り言をつぶやく。" },
+      { id: 26, name: "足が生えた奥歯", series: "奇妙な生物図鑑", tags: ["きもい", "こわい"], rarity: "R", desc: "虫歯になりかけて歯茎から逃げ出した、小さな白い奥歯。" },
+      { id: 27, name: "うずまき指紋虫", series: "奇妙な生物図鑑", tags: ["きもい", "動物"], rarity: "R", desc: "人間の親指の渦巻き模様がそのまま独立して動き出した平べったい虫。" },
+      { id: 28, name: "ぬめぬめ納豆おばけ", series: "奇妙な生物図鑑", tags: ["きもい", "食べ物"], rarity: "VR", desc: "糸を引きながらネバネバと合体・分裂を繰り返す豆の集合体。" },
+      { id: 29, name: "百面相の粘土人間", series: "奇妙な生物図鑑", tags: ["きもい", "こわい"], rarity: "SR", desc: "見るたびに目と鼻と口の位置がバラバラに入れ替わる不気味な人形。" },
+      { id: 30, name: "深淵のギョロ目ゼリー", series: "奇妙な生物図鑑", tags: ["きもい", "こわい"], rarity: "UR", desc: "無数の小さな目玉がぷるぷる震えながらこちらを凝視する謎の生命体。" }
     ];
 
     // =========================================================================
     // 2. 定数・グローバル状態
     // =========================================================================
-    const STORAGE_KEY = "mugen_gacha_save_v3";
+    const STORAGE_KEY = "mugen_gacha_save_v4";
     const INTERVAL_MS = 30 * 60 * 1000; // 30分
     const SHELF_SIZE = 15; // 3段 x 5列
+    const MAX_MACHINE_STOCK = 30; // 1台の売り切れまでの上限回数
     const TEN_PULL_COST = 30; // 単発30回まわすと10連が1回解放
 
     let ALL_ITEMS = [...DEFAULT_ITEMS];
     let externalJsonLoaded = false;
-    let currentMachine = MACHINE_PRESETS[0];
+    let currentMachine = null;
     let pendingCapsules = [];
     let isSpinning = false;
     let timeOffsetMs = 0;
@@ -1417,7 +1541,7 @@
 
     function loadSaveData() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("mugen_gacha_save_v3");
         if (raw) {
           const parsed = JSON.parse(raw);
           return {
@@ -1428,6 +1552,8 @@
             shelfTheme: parsed.shelfTheme || "wood",
             totalPulls: Number(parsed.totalPulls) || 0,
             tenPullProgress: Number(parsed.tenPullProgress) || 0,
+            machineSlot: typeof parsed.machineSlot === "number" ? parsed.machineSlot : null,
+            machineUsedCount: Math.min(MAX_MACHINE_STOCK, Math.max(0, Number(parsed.machineUsedCount) || 0)),
             soundEnabled: parsed.soundEnabled !== false
           };
         }
@@ -1440,6 +1566,8 @@
         shelfTheme: "wood",
         totalPulls: 0,
         tenPullProgress: 0,
+        machineSlot: null,
+        machineUsedCount: 0,
         soundEnabled: true
       };
     }
@@ -1591,7 +1719,6 @@
       ];
     }
 
-    // items/001.png を最優先で探し、大文字フォルダ・大文字拡張子・直置き・旧パスも自動検索する
     function setItemImageWithFallback(imgEl, item, onResult) {
       if (!imgEl || !item) return;
       const candidates = getCandidateImagePaths(item.id);
@@ -1620,17 +1747,25 @@
       tryNext();
     }
 
-    // 001〜070の中から実際にアップロードされている画像を自動検出して表示
     function runImageDiagnostic() {
       const imgEl = document.getElementById("diag-img");
       const statusEl = document.getElementById("diag-status");
       const jsonStatusEl = document.getElementById("diag-json-status");
+      const tagsStatusEl = document.getElementById("diag-tags-status");
       if (!imgEl || !statusEl) return;
 
       if (jsonStatusEl) {
         jsonStatusEl.textContent = externalJsonLoaded
           ? `📄 items.json: 読み込み済み（全${ALL_ITEMS.length}種）`
           : `📄 items.json: 未配置または読み込み前（現在内蔵データ ${ALL_ITEMS.length}種で動作中）`;
+      }
+
+      if (tagsStatusEl) {
+        const machines = buildAvailableMachines();
+        const tagNames = machines.filter(m => m.filterType === "tag").map(m => m.title);
+        tagsStatusEl.textContent = tagNames.length > 0
+          ? `🏷️ 有効なタグ台（${tagNames.length}種類）: ${tagNames.join(" / ")}`
+          : `🏷️ 有効なタグ台: なし（全部入りDX台で動作中）`;
       }
 
       const probeIds = [];
@@ -1666,32 +1801,50 @@
     }
 
     // =========================================================================
-    // 4. 30分ごとの台ローテーション＆ドーム内カプセル物理シミュレーション
+    // 4. 30分ごとの台ローテーション＆在庫管理＆ドーム内カプセル物理シミュレーション
     // =========================================================================
+    function getMachineIndexForSlot(slot, len) {
+      if (len <= 1) return 0;
+      return ((slot * 2654435761) >>> 0) % len;
+    }
+
     function getMachineForSlot(slot) {
-      const len = MACHINE_PRESETS.length;
-      const hash = ((slot * 2654435761) >>> 0) % len;
-      const prevHash = (((slot - 1) * 2654435761) >>> 0) % len;
-      const idx = (hash === prevHash && len > 1) ? (hash + 1) % len : hash;
-      return MACHINE_PRESETS[idx];
+      const machines = buildAvailableMachines();
+      const len = machines.length;
+      if (len <= 1) return machines[0];
+
+      let idx = getMachineIndexForSlot(slot, len);
+      const prevIdx = getMachineIndexForSlot(slot - 1, len);
+      // 連続して同じ台が出ないようにし、「次に登場したときに復活する」流れを保証
+      if (idx === prevIdx) {
+        idx = (idx + 1) % len;
+      }
+      return machines[idx];
     }
 
     function getPoolForMachine(machine) {
       if (!machine || ALL_ITEMS.length === 0) return ALL_ITEMS;
-      if (machine.filterType === "category") {
-        const matched = ALL_ITEMS.filter(it => getItemCategory(it) === machine.category);
+      if (machine.filterType === "tag" && machine.tag) {
+        const matched = ALL_ITEMS.filter(it => extractItemTags(it).includes(machine.tag));
         return matched.length > 0 ? matched : ALL_ITEMS;
       }
-      if (machine.filterType === "first_half") {
-        const half = Math.max(1, Math.ceil(ALL_ITEMS.length / 2));
-        return ALL_ITEMS.slice(0, half);
-      }
-      if (machine.filterType === "second_half") {
-        const half = Math.floor(ALL_ITEMS.length / 2);
-        const sliced = ALL_ITEMS.slice(half);
-        return sliced.length > 0 ? sliced : ALL_ITEMS;
-      }
       return ALL_ITEMS;
+    }
+
+    function syncMachineStockWithSlot(slot) {
+      if (saveData.machineSlot !== slot) {
+        saveData.machineSlot = slot;
+        saveData.machineUsedCount = 0;
+        persistSaveData();
+      }
+    }
+
+    function getRemainingStock() {
+      return Math.max(0, MAX_MACHINE_STOCK - (Number(saveData.machineUsedCount) || 0));
+    }
+
+    function isMachineSoldOut() {
+      return getRemainingStock() <= 0;
     }
 
     function getDomeMetrics() {
@@ -1859,10 +2012,35 @@
       startDomePhysicsLoop();
     }
 
+    // 在庫残数に合わせてドーム内のカプセル数を調整する
+    function syncDomeCapsuleCount(targetCount) {
+      const layer = document.getElementById("dome-capsules-layer");
+      if (!layer) return;
+
+      while (domeCapsules.length > targetCount) {
+        // 一番下側にあるカプセルから排出される演出
+        let lowestIdx = 0;
+        for (let i = 1; i < domeCapsules.length; i++) {
+          if (domeCapsules[i].y > domeCapsules[lowestIdx].y) {
+            lowestIdx = i;
+          }
+        }
+        const [removed] = domeCapsules.splice(lowestIdx, 1);
+        if (removed && removed.el && removed.el.parentNode) {
+          removed.el.parentNode.removeChild(removed.el);
+        }
+      }
+
+      if (domeCapsules.length > 0) {
+        startDomePhysicsLoop();
+      }
+    }
+
     function renderDomeCapsules() {
       const metrics = getDomeMetrics();
+      const layer = document.getElementById("dome-capsules-layer");
       const { dome, width, height, diameter, minX, maxX, minY, maxY } = metrics;
-      if (!dome) return;
+      if (!dome || !layer) return;
 
       if (domeAnimFrame) {
         cancelAnimationFrame(domeAnimFrame);
@@ -1870,7 +2048,8 @@
       }
 
       const colors = ["#ffd166", "#ff6b6b", "#5bc0eb", "#6bcb77", "#b388eb", "#ff9f1c"];
-      const count = Math.max(14, Math.floor((width * height * 0.52) / (diameter * diameter)));
+      const remain = getRemainingStock();
+      const count = remain;
       domeCapsules = [];
 
       for (let i = 0; i < count; i++) {
@@ -1886,9 +2065,11 @@
         });
       }
 
-      stepDomePhysics(metrics, 110);
+      if (domeCapsules.length > 0) {
+        stepDomePhysics(metrics, 110);
+      }
 
-      dome.innerHTML = "";
+      layer.innerHTML = "";
       const frag = document.createDocumentFragment();
       domeCapsules.forEach(c => {
         const span = document.createElement("span");
@@ -1898,7 +2079,7 @@
         c.el = span;
         frag.appendChild(span);
       });
-      dome.appendChild(frag);
+      layer.appendChild(frag);
       applyDomeTransforms(metrics);
     }
 
@@ -1917,6 +2098,7 @@
 
       if (slot !== lastTimeSlot || forceRefresh) {
         lastTimeSlot = slot;
+        syncMachineStockWithSlot(slot);
         currentMachine = getMachineForSlot(slot);
 
         const bodyEl = document.getElementById("machine-body");
@@ -1924,11 +2106,12 @@
         if (bodyEl) bodyEl.style.backgroundColor = currentMachine.color;
         if (plateEl) plateEl.textContent = currentMachine.title;
         renderDomeCapsules();
+        updatePullButtonsState();
       }
     }
 
     // =========================================================================
-    // 5. ガチャ抽選・ハンドル2回転演出・カプセルタップ開封
+    // 5. ガチャ抽選・売り切れ制御・ハンドル2回転演出・カプセルタップ開封
     // =========================================================================
     function pickWeightedItem(pool) {
       const source = pool && pool.length > 0 ? pool : ALL_ITEMS;
@@ -1952,32 +2135,67 @@
 
     function updatePullButtonsState() {
       const unopened = hasUnopenedCapsules();
-      const locked = isSpinning || unopened;
+      const remainStock = getRemainingStock();
+      const soldOut = remainStock <= 0;
+      const ready10 = saveData.tenPullProgress >= TEN_PULL_COST;
 
       const crankBtn = document.getElementById("crank-wheel");
       const pull1Btn = document.getElementById("btn-pull-1");
       const pull10Btn = document.getElementById("btn-pull-10");
       const lockNotice = document.getElementById("pull-lock-notice");
+      const stockPill = document.getElementById("machine-stock-pill");
+      const soldOutOverlay = document.getElementById("sold-out-overlay");
 
+      if (stockPill) {
+        stockPill.classList.remove("low", "empty");
+        if (soldOut) {
+          stockPill.textContent = "SOLD OUT（売り切れ）";
+          stockPill.classList.add("empty");
+        } else {
+          stockPill.textContent = `残りカプセル: ${remainStock} / ${MAX_MACHINE_STOCK}個`;
+          if (remainStock <= 5) stockPill.classList.add("low");
+        }
+      }
+
+      if (soldOutOverlay) {
+        soldOutOverlay.classList.toggle("visible", soldOut && !isSpinning);
+      }
+
+      // 通常1回まわす（売り切れ時または未開封あり時は無効）
+      const lockSingle = isSpinning || unopened || soldOut;
       if (crankBtn) {
-        crankBtn.disabled = locked;
-        crankBtn.classList.toggle("waiting-open", unopened && !isSpinning);
+        crankBtn.disabled = lockSingle;
+        crankBtn.classList.toggle("waiting-open", (unopened || soldOut) && !isSpinning);
       }
       if (pull1Btn) {
-        pull1Btn.disabled = locked;
+        pull1Btn.disabled = lockSingle;
+        pull1Btn.textContent = soldOut
+          ? "🚫 売り切れ（次の台待ち）"
+          : `🎲 1回まわす（残り${remainStock}個）`;
       }
+
+      // 10連（権利が貯まっていれば売り切れ後でも回せる）
       if (pull10Btn) {
-        const ready10 = saveData.tenPullProgress >= TEN_PULL_COST;
-        pull10Btn.disabled = locked || !ready10;
+        pull10Btn.disabled = isSpinning || unopened || !ready10;
         if (ready10) {
           pull10Btn.textContent = "🔥 10連を回す！（1回OK）";
         } else {
-          const remain = Math.max(0, TEN_PULL_COST - saveData.tenPullProgress);
-          pull10Btn.textContent = `🔥 10連（あと${remain}回）`;
+          const remainFor10 = Math.max(0, TEN_PULL_COST - saveData.tenPullProgress);
+          pull10Btn.textContent = `🔥 10連（あと${remainFor10}回）`;
         }
       }
+
       if (lockNotice) {
-        lockNotice.classList.toggle("visible", unopened && !isSpinning);
+        lockNotice.classList.remove("visible", "soldout");
+        if (unopened && !isSpinning) {
+          lockNotice.textContent = "🔒 出てきたカプセルをすべて開けると次を回せます！";
+          lockNotice.classList.add("visible");
+        } else if (soldOut && !isSpinning) {
+          lockNotice.textContent = ready10
+            ? "🚫 この台は30回で売り切れました！（貯まっている10連は回せます）"
+            : "🚫 この台は30回で売り切れました！次の台が登場するまでお待ちください";
+          lockNotice.classList.add("visible", "soldout");
+        }
       }
     }
 
@@ -1993,8 +2211,14 @@
           showToast(`あと${TEN_PULL_COST - saveData.tenPullProgress}回まわすと10連が解放されます`);
           return;
         }
+        // 30回目の10連ガチャは「売り切れまでの30」に含めない（machineUsedCountは増やさない）
         saveData.tenPullProgress -= TEN_PULL_COST;
       } else {
+        if (isMachineSoldOut()) {
+          showToast("この台は売り切れです！次の台が登場するまでお待ちください");
+          return;
+        }
+        saveData.machineUsedCount = Math.min(MAX_MACHINE_STOCK, (saveData.machineUsedCount || 0) + 1);
         saveData.tenPullProgress = Math.min(TEN_PULL_COST, saveData.tenPullProgress + 1);
       }
 
@@ -2039,6 +2263,10 @@
           isSpinning = false;
           pendingCapsules = nextCapsules;
 
+          if (count === 1) {
+            syncDomeCapsuleCount(getRemainingStock());
+          }
+
           if (chuteEl && pendingCapsules.length > 0) {
             const firstCap = pendingCapsules[0];
             chuteEl.innerHTML = `<div class="dropped-capsule" style="--start-rot:${firstCap.startRot}deg; --end-rot:${firstCap.endRot}deg; background: linear-gradient(180deg, ${firstCap.capColor} 50%, #fff 50%);"></div>`;
@@ -2047,6 +2275,10 @@
           playTone("pop");
           updatePullButtonsState();
           renderPullResults();
+
+          if (count === 1 && isMachineSoldOut()) {
+            showToast("30回まわしたため、この台は売り切れになりました！");
+          }
           return;
         }
 
@@ -2383,7 +2615,8 @@
           const idStr = padId(item.id);
           const matchName = count > 0 && item.name.toLowerCase().includes(query);
           const matchId = idStr.includes(query) || String(item.id) === query;
-          if (!matchName && !matchId) return false;
+          const matchTag = count > 0 && extractItemTags(item).some(t => t.toLowerCase().includes(query));
+          if (!matchName && !matchId && !matchTag) return false;
         }
         return true;
       });
@@ -2437,12 +2670,18 @@
       }
 
       const rInfo = getRarityInfo(item);
+      const tags = extractItemTags(item);
 
       document.getElementById("modal-item-meta").textContent =
         `No.${padId(item.id)} / ${item.series || "シリーズなし"} / レアリティ: ${rInfo.label}`;
       document.getElementById("modal-item-title").textContent = item.name;
       document.getElementById("modal-item-count").textContent = `所持数: ${count}個`;
       document.getElementById("modal-item-desc").textContent = item.desc || "";
+
+      const tagsEl = document.getElementById("modal-item-tags");
+      if (tagsEl) {
+        tagsEl.innerHTML = tags.map(t => `<span class="tag-chip">🏷️ ${t}</span>`).join("");
+      }
 
       setItemImageWithFallback(document.getElementById("modal-item-img"), item);
       document.getElementById("item-modal").classList.add("open");
@@ -2475,7 +2714,7 @@
             id: Number(raw.id) || idx + 1,
             name: String(raw.name || `なぞのアイテム #${idx + 1}`),
             series: String(raw.series || "追加コレクション"),
-            category: raw.category || "",
+            tags: extractItemTags(raw),
             rarity: normalizeRarity(raw.rarity),
             desc: String(raw.desc || "")
           }));
@@ -2638,9 +2877,12 @@
             shelfTheme: parsed.shelfTheme || "wood",
             totalPulls: Number(parsed.totalPulls) || 0,
             tenPullProgress: Number(parsed.tenPullProgress) || 0,
+            machineSlot: typeof parsed.machineSlot === "number" ? parsed.machineSlot : null,
+            machineUsedCount: Math.min(MAX_MACHINE_STOCK, Math.max(0, Number(parsed.machineUsedCount) || 0)),
             soundEnabled: parsed.soundEnabled !== false
           };
           persistSaveData();
+          updateTimerAndMachine(true);
           updateHeaderStats();
           updatePullButtonsState();
           renderShelf();
@@ -2667,18 +2909,22 @@
         clearTimeout(resetConfirmTimer);
         btn.textContent = "🗑️ データ初期化";
 
+        const currentSlot = Math.floor((Date.now() + timeOffsetMs) / INTERVAL_MS);
         saveData = {
           inventory: {},
           shelf: Array(SHELF_SIZE).fill(null),
           shelfTheme: "wood",
           totalPulls: 0,
           tenPullProgress: 0,
+          machineSlot: currentSlot,
+          machineUsedCount: 0,
           soundEnabled: saveData.soundEnabled
         };
         pendingCapsules = [];
         persistSaveData();
         const chuteEl = document.getElementById("exit-chute");
         if (chuteEl) chuteEl.innerHTML = "";
+        updateTimerAndMachine(true);
         updateHeaderStats();
         updatePullButtonsState();
         renderPullResults();
