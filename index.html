@@ -1184,7 +1184,7 @@
       </button>
       <button type="button" class="tab-btn" data-tab="settings">
         <span class="icon">🛠️</span>
-        <span>管理・500枚設定</span>
+        <span>データ管理</span>
       </button>
     </nav>
 
@@ -1284,7 +1284,7 @@
       </div>
     </section>
 
-    <!-- 4. データ管理・500枚拡張ガイド -->
+    <!-- 4. データ管理 -->
     <section id="tab-settings" class="tab-panel">
       <div class="sketch-card">
         <h2 style="margin-top:0; font-size:1.15rem;">🔍 画像・JSON読み込み診断（GitHub連携チェック）</h2>
@@ -1295,37 +1295,6 @@
         </div>
         <div style="font-size:0.8rem; color:var(--ink-light); font-weight:700; margin-bottom:4px;" id="diag-json-status"></div>
         <div style="font-size:0.8rem; color:var(--ink-light); font-weight:700;" id="diag-tags-status"></div>
-      </div>
-
-      <div class="sketch-card">
-        <h2 style="margin-top:0; font-size:1.15rem;">⏱️ 30分ローテーション動作確認（開発テスト用）</h2>
-        <p style="font-size:0.88rem;">実時間で30分待たずに台の切り替わり・売り切れ復活の挙動を確認できます。</p>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn-secondary" id="btn-skip-30m">⏩ 時間を30分進める</button>
-          <button type="button" class="btn-secondary" id="btn-reset-time">🔄 現在時刻に戻す</button>
-        </div>
-      </div>
-
-      <div class="sketch-card">
-        <h2 style="margin-top:0; font-size:1.15rem;">📂 GitHubで500枚以上の画像・タグ別ガチャ台を運用する方法</h2>
-        <p style="font-size:0.88rem;">
-          <code>items.json</code> の各アイテムに <code>"tags"</code> 配列を設定すると、1個でも登録されているタグのガチャ台（「〇〇ガチャ」）が自動的に生成され、30分ごとのランダム抽選候補に追加されます。
-        </p>
-        <pre style="background:#f5f0e6; padding:10px; border-radius:10px; border:1.5px solid var(--ink); font-size:0.8rem; overflow-x:auto;">repository/
-├── index.html          (このファイル)
-├── items.json          (タグ付きアイテム定義JSON)
-└── items/              (001.png 〜 500.png : アイテム画像)</pre>
-        <p style="font-size:0.85rem; font-weight:700; margin-bottom:4px;">items.json の記述フォーマット例（tagsに複数タグ指定可能 / rarity: N, R, VR, SR, UR）：</p>
-        <textarea class="code-area" readonly>[
-  {
-    "id": 1,
-    "name": "少し曲がったスプーン",
-    "series": "日常のふしぎ",
-    "tags": ["不思議", "日用品", "ごはん"],
-    "rarity": "N",
-    "desc": "超能力ではなくカレーが硬すぎて曲がったスプーン。"
-  }
-]</textarea>
       </div>
 
       <div class="sketch-card">
@@ -1553,6 +1522,7 @@
     let pickerTargetSlot = 0;
     let resetConfirmTimer = null;
     let isResetConfirming = false;
+    let secretCommandBuffer = "";
 
     let saveData = loadSaveData();
 
@@ -1882,7 +1852,6 @@
       };
     }
 
-    // 物理演算1ステップ（allowRotation=true のときのみ回転を更新し、停止時は回転させない）
     function stepDomePhysics(metrics, subSteps, allowRotation) {
       const { diameter, minX, maxX, minY, maxY } = metrics;
       const minDist = diameter;
@@ -1992,7 +1961,6 @@
       }
     }
 
-    // ハンドル回転中のみ撹拌し、回転が終わったら穴埋め落下後すぐに完全停止する
     function startDomePhysicsLoop() {
       if (domeAnimFrame) cancelAnimationFrame(domeAnimFrame);
 
@@ -2010,7 +1978,6 @@
           return;
         }
 
-        // 回し終わった後は、空いた穴を埋める短時間の落下のみ行い、ピタッと静止する
         if (settleFramesRemaining > 0) {
           settleFramesRemaining -= 1;
           stepDomePhysics(metrics, 2, false);
@@ -2041,7 +2008,6 @@
       startDomePhysicsLoop();
     }
 
-    // ドームの下面中央にあるカプセルを1つずつ取り除き、残りを下の隙間に落ち着かせる
     function syncDomeCapsuleCount(targetCount) {
       const layer = document.getElementById("dome-capsules-layer");
       if (!layer) return;
@@ -2059,7 +2025,6 @@
           const c = domeCapsules[i];
           const distFromBottom = Math.max(0, bottomY - c.y);
           const distFromCenter = Math.abs(c.x - centerX);
-          // 下面（bottomY）に近く、かつ水平中央（centerX）に近いカプセルを最優先
           const score = distFromBottom * 1.6 + distFromCenter;
           if (score < bestScore) {
             bestScore = score;
@@ -2075,7 +2040,6 @@
       }
 
       if (removedAny && domeCapsules.length > 0) {
-        // 抜けた穴へ上の玉が落ちるように速度リセット＋短時間の落下詰めを実行
         freezeAllDomeCapsules();
         settleFramesRemaining = 24;
         startDomePhysicsLoop();
@@ -2096,7 +2060,6 @@
       const remain = getRemainingStock();
       const sizeUnchanged = (lastDomeWidth === width && lastDomeHeight === height);
 
-      // すでに正しい個数・サイズで静止描画済みなら、無駄に再シャッフルしない
       if (!forceRebuild && sizeUnchanged && domeCapsules.length === remain && layer.children.length === remain) {
         if (!isSpinning && settleFramesRemaining <= 0) {
           freezeAllDomeCapsules();
@@ -2276,7 +2239,6 @@
           showToast(`あと${TEN_PULL_COST - saveData.tenPullProgress}回まわすと10連が解放されます`);
           return;
         }
-        // 10連は例外：売り切れまでの30カウント（machineUsedCount）には含めない
         saveData.tenPullProgress -= TEN_PULL_COST;
       } else {
         if (isMachineSoldOut()) {
@@ -2330,10 +2292,8 @@
           pendingCapsules = nextCapsules;
 
           if (count === 1) {
-            // 通常ガチャ終了時：ドーム下面中央のカプセルを1つなくす
             syncDomeCapsuleCount(getRemainingStock());
           } else {
-            // 10連は例外：玉の個数は変えず、撹拌していた玉をその場で静かに落ち着かせる
             if (domeCapsules.length > 0) {
               freezeAllDomeCapsules();
               settleFramesRemaining = 18;
@@ -2905,16 +2865,34 @@
         showToast("棚からアイテムを外しました");
       });
 
-      // 開発テスト：30分スキップ
-      document.getElementById("btn-skip-30m")?.addEventListener("click", () => {
-        timeOffsetMs += INTERVAL_MS;
-        updateTimerAndMachine(true);
-        showToast(`台が「${currentMachine.title}」に切り替わりました！`);
-      });
-      document.getElementById("btn-reset-time")?.addEventListener("click", () => {
-        timeOffsetMs = 0;
-        updateTimerAndMachine(true);
-        showToast("現在時刻の台に戻しました");
+      // キーボード隠しコマンド（30minute / realtime）
+      document.addEventListener("keydown", (e) => {
+        const target = e.target;
+        if (
+          target &&
+          (target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.tagName === "SELECT" ||
+            target.isContentEditable)
+        ) {
+          return;
+        }
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (!e.key || e.key.length !== 1) return;
+
+        secretCommandBuffer = (secretCommandBuffer + e.key.toLowerCase()).slice(-24);
+
+        if (secretCommandBuffer.endsWith("30minute")) {
+          secretCommandBuffer = "";
+          timeOffsetMs += INTERVAL_MS;
+          updateTimerAndMachine(true);
+          showToast(`台が「${currentMachine.title}」に切り替わりました！`);
+        } else if (secretCommandBuffer.endsWith("realtime")) {
+          secretCommandBuffer = "";
+          timeOffsetMs = 0;
+          updateTimerAndMachine(true);
+          showToast("現在時刻の台に戻しました");
+        }
       });
 
       // セーブデータ管理
