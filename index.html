@@ -1211,7 +1211,7 @@
                 <div style="font-size:0.75rem; font-weight:900;">次の台が登場するまで売り切れ</div>
               </div>
             </div>
-            <div class="machine-plate" id="active-machine-plate">おたのしみガチャ台</div>
+            <div class="machine-plate" id="active-machine-plate">おたのしみガチャ</div>
             <div class="machine-stock-pill" id="machine-stock-pill">残りカプセル: 30 / 30個</div>
             <div class="crank-area">
               <button type="button" class="crank-wheel" id="crank-wheel" title="タップして回す！">
@@ -1266,7 +1266,7 @@
     <section id="tab-catalog" class="tab-panel">
       <div class="sketch-card">
         <div class="catalog-controls">
-          <input type="text" class="input-sketch" id="catalog-search" placeholder="名前・番号・タグで検索（例: 011, ハニワ, 不思議）">
+          <input type="text" class="input-sketch" id="catalog-search" placeholder="名前・番号・タグで検索（例: 011, ハニワ, 文房具）">
           <select class="select-sketch" id="catalog-filter">
             <option value="all">すべて表示</option>
             <option value="owned">所持済みのみ</option>
@@ -1309,7 +1309,7 @@
       <div class="sketch-card">
         <h2 style="margin-top:0; font-size:1.15rem;">📂 GitHubで500枚以上の画像・タグ別ガチャ台を運用する方法</h2>
         <p style="font-size:0.88rem;">
-          <code>items.json</code> の各アイテムに <code>"tags"</code> 配列を設定すると、1個でも登録されているタグと同じ名前のガチャ台が自動的に生成され、30分ごとのランダム抽選候補に追加されます。
+          <code>items.json</code> の各アイテムに <code>"tags"</code> 配列を設定すると、1個でも登録されているタグのガチャ台（「〇〇ガチャ」）が自動的に生成され、30分ごとのランダム抽選候補に追加されます。
         </p>
         <pre style="background:#f5f0e6; padding:10px; border-radius:10px; border:1.5px solid var(--ink); font-size:0.8rem; overflow-x:auto;">repository/
 ├── index.html          (このファイル)
@@ -1321,7 +1321,7 @@
     "id": 1,
     "name": "少し曲がったスプーン",
     "series": "日常のふしぎ",
-    "tags": ["不思議", "日用品"],
+    "tags": ["不思議", "日用品", "ごはん"],
     "rarity": "N",
     "desc": "超能力ではなくカレーが硬すぎて曲がったスプーン。"
   }
@@ -1409,27 +1409,42 @@
       return RARITY_CONFIG[normalizeRarity(item && item.rarity)];
     }
 
-    // アイテムの tags / tag / category をすべて正規化してユニークなタグ配列として返す
-    function extractItemTags(item) {
-      if (!item) return [];
-      const tagSet = new Set();
-
+    function parseTagList(rawVal) {
+      const result = [];
       const addRaw = (val) => {
         if (Array.isArray(val)) {
           val.forEach(v => addRaw(v));
         } else if (typeof val === "string") {
           val.split(/[,、\s ]+/).forEach(part => {
             const trimmed = part.trim();
-            if (trimmed) tagSet.add(trimmed);
+            if (trimmed && !result.includes(trimmed)) {
+              result.push(trimmed);
+            }
           });
         }
       };
+      addRaw(rawVal);
+      return result;
+    }
 
-      addRaw(item.tags);
-      addRaw(item.tag);
-      addRaw(item.category);
+    // tags / tag が設定されていればそれを優先使用し、未設定の古いJSONのみ category にフォールバック
+    function extractItemTags(item) {
+      if (!item) return [];
+      const explicitTags = [
+        ...parseTagList(item.tags),
+        ...parseTagList(item.tag)
+      ];
+      if (explicitTags.length > 0) {
+        return [...new Set(explicitTags)];
+      }
+      return parseTagList(item.category);
+    }
 
-      return [...tagSet];
+    function formatMachineTitle(tag) {
+      const str = String(tag || "").trim();
+      if (!str) return "おたのしみガチャ";
+      if (/(ガチャ|台)$/.test(str)) return str;
+      return `${str}ガチャ`;
     }
 
     function getColorForTag(tagName) {
@@ -1442,7 +1457,7 @@
       return MACHINE_COLORS[Math.abs(hash) % MACHINE_COLORS.length];
     }
 
-    // 登録アイテム内に1個でも存在するタグをすべて抽出し、同名のガチャ台リストを構築
+    // 登録アイテム内に1個でも存在するタグをすべて抽出し、ガチャ台リストを構築
     function buildAvailableMachines() {
       const tagCounts = new Map();
       ALL_ITEMS.forEach(item => {
@@ -1456,7 +1471,7 @@
         if (count >= 1) {
           machines.push({
             id: `tag:${tag}`,
-            title: tag,
+            title: formatMachineTitle(tag),
             tag: tag,
             color: getColorForTag(tag),
             filterType: "tag"
@@ -1464,11 +1479,10 @@
         }
       });
 
-      // タグが1つも無い場合のフォールバック兼ミックス台
       if (machines.length === 0) {
         machines.push({
           id: "all",
-          title: "なんでもアリ！全部入りDX",
+          title: "なんでもアリ！全部入りDXガチャ",
           tag: null,
           color: "#ff6b6b",
           filterType: "all"
@@ -1479,38 +1493,38 @@
     }
 
     const DEFAULT_ITEMS = [
-      { id: 1, name: "少し曲がったスプーン", series: "日常のふしぎ", tags: ["不思議", "日用品"], rarity: "N", desc: "超能力ではなくカレーが硬すぎて曲がったスプーン。" },
+      { id: 1, name: "少し曲がったスプーン", series: "日常のふしぎ", tags: ["不思議", "日用品", "ごはん"], rarity: "N", desc: "超能力ではなくカレーが硬すぎて曲がったスプーン。" },
       { id: 2, name: "無限に出るティッシュ箱", series: "日常のふしぎ", tags: ["不思議", "日用品"], rarity: "N", desc: "引いても引いても永遠に次の一枚が顔を出す箱。" },
       { id: 3, name: "どこにも刺さらない鍵", series: "日常のふしぎ", tags: ["不思議", "レトロ"], rarity: "N", desc: "どの鍵穴にも合わないが、握りしめると少し安心する古びた鍵。" },
-      { id: 4, name: "裏表がないコイン", series: "日常のふしぎ", tags: ["不思議"], rarity: "N", desc: "投げると必ずフチで直立して止まる不思議な硬貨。" },
-      { id: 5, name: "重力に逆らう消しゴム", series: "日常のふしぎ", tags: ["不思議", "文房具"], rarity: "R", desc: "机から落ちる瞬間にフワッと浮かんで元の場所に戻る。" },
-      { id: 6, name: "昨日を映す手鏡", series: "日常のふしぎ", tags: ["不思議", "レトロ"], rarity: "R", desc: "覗き込むと現在の自分ではなく、昨日の寝癖姿が映っている。" },
+      { id: 4, name: "裏表がないコイン", series: "日常のふしぎ", tags: ["不思議", "レトロ"], rarity: "N", desc: "投げると必ずフチで直立して止まる不思議な硬貨。" },
+      { id: 5, name: "重力に逆らう消しゴム", series: "日常のふしぎ", tags: ["不思議", "文房具", "学校"], rarity: "R", desc: "机から落ちる瞬間にフワッと浮かんで元の場所に戻る。" },
+      { id: 6, name: "昨日を映す手鏡", series: "日常のふしぎ", tags: ["不思議", "日用品", "レトロ"], rarity: "R", desc: "覗き込むと現在の自分ではなく、昨日の寝癖姿が映っている。" },
       { id: 7, name: "足音のする透明人間", series: "日常のふしぎ", tags: ["不思議", "こわい"], rarity: "R", desc: "姿は見えないが、スニーカーと足跡だけが見える。" },
       { id: 8, name: "時空の歯車", series: "日常のふしぎ", tags: ["不思議", "レトロ"], rarity: "VR", desc: "どの時計にも噛み合わないが、回すと懐かしいチャイムの音がする。" },
-      { id: 9, name: "秘密基地の合言葉メモ", series: "日常のふしぎ", tags: ["不思議", "文房具"], rarity: "SR", desc: "解読できるのは小学生時代の自分だけという伝説の暗号書。" },
-      { id: 10, name: "伝説の白紙自由帳", series: "日常のふしぎ", tags: ["不思議", "文房具"], rarity: "UR", desc: "ページを開くたびに勝手にかわいい落書きが湧き出てくる魔導書。" },
+      { id: 9, name: "秘密基地の合言葉メモ", series: "日常のふしぎ", tags: ["不思議", "文房具", "レトロ"], rarity: "SR", desc: "解読できるのは小学生時代の自分だけという伝説の暗号書。" },
+      { id: 10, name: "伝説の白紙自由帳", series: "日常のふしぎ", tags: ["不思議", "文房具", "学校"], rarity: "UR", desc: "ページを開くたびに勝手にかわいい落書きが湧き出てくる魔導書。" },
 
       { id: 11, name: "ちびっこハニワ", series: "ゆめかわファンシー", tags: ["かわいい", "レトロ"], rarity: "N", desc: "畑の隅から見つかった、やけに愛想が良く手を振る土偶。" },
-      { id: 12, name: "短くなった赤鉛筆", series: "ゆめかわファンシー", tags: ["かわいい", "文房具"], rarity: "N", desc: "丸つけの達人。キャップがないと持てないほどちびっこい。" },
+      { id: 12, name: "短くなった赤鉛筆", series: "ゆめかわファンシー", tags: ["かわいい", "文房具", "学校"], rarity: "N", desc: "丸つけの達人。キャップがないと持てないほどちびっこい。" },
       { id: 13, name: "リボンつきお化け", series: "ゆめかわファンシー", tags: ["かわいい", "こわい"], rarity: "N", desc: "怖がらせようとしておめかしした結果、ただ可愛くなったお化け。" },
-      { id: 14, name: "星くずのこんぺいとう", series: "ゆめかわファンシー", tags: ["かわいい", "食べ物"], rarity: "N", desc: "夜空から落ちてきたカケラを瓶に詰めたキラキラのお菓子。" },
+      { id: 14, name: "星くずのこんぺいとう", series: "ゆめかわファンシー", tags: ["かわいい", "食べ物", "スイーツ"], rarity: "N", desc: "夜空から落ちてきたカケラを瓶に詰めたキラキラのお菓子。" },
       { id: 15, name: "うさぎ風の雲", series: "ゆめかわファンシー", tags: ["かわいい", "動物"], rarity: "R", desc: "晴れた日の午後にだけ現れる、耳がぴょこんと伸びた気まぐれな雲。" },
-      { id: 16, name: "夕暮れのチャイム瓶", series: "ゆめかわファンシー", tags: ["かわいい", "レトロ"], rarity: "R", desc: "蓋を開けると午後5時の懐かしいチャイムが響くガラスの小瓶。" },
-      { id: 17, name: "ボタン目のくまぬいぐるみ", series: "ゆめかわファンシー", tags: ["かわいい", "動物"], rarity: "R", desc: "少し綿がはみ出しているが、持ち主の秘密を全部守ってくれる相棒。" },
+      { id: 16, name: "夕暮れのチャイム瓶", series: "ゆめかわファンシー", tags: ["かわいい", "レトロ", "学校"], rarity: "R", desc: "蓋を開けると午後5時の懐かしいチャイムが響くガラスの小瓶。" },
+      { id: 17, name: "ボタン目のくまぬいぐるみ", series: "ゆめかわファンシー", tags: ["かわいい", "動物", "レトロ"], rarity: "R", desc: "少し綿がはみ出しているが、持ち主の秘密を全部守ってくれる相棒。" },
       { id: 18, name: "虹色マーカーの妖精", series: "ゆめかわファンシー", tags: ["かわいい", "文房具"], rarity: "VR", desc: "7色のインクを混ぜて、ノートの上に不思議な虹をかける小さな妖精。" },
       { id: 19, name: "お星さまのオルゴール", series: "ゆめかわファンシー", tags: ["かわいい", "レトロ"], rarity: "SR", desc: "ネジを巻くと流れ星が部屋の中をゆっくり回り始める宝石箱。" },
-      { id: 20, name: "黄金の落書き王冠", series: "ゆめかわファンシー", tags: ["かわいい"], rarity: "UR", desc: "段ボールと金色の折り紙で作られた、世界で一番尊い伝説の王冠。" },
+      { id: 20, name: "黄金の落書き王冠", series: "ゆめかわファンシー", tags: ["かわいい", "文房具"], rarity: "UR", desc: "段ボールと金色の折り紙で作られた、世界で一番尊い伝説の王冠。" },
 
-      { id: 21, name: "練り消しモンスター", series: "奇妙な生物図鑑", tags: ["きもい", "文房具"], rarity: "N", desc: "消しカスを1ヶ月間丸め続けて誕生した、ぐにゃぐにゃの灰色生物。" },
+      { id: 21, name: "練り消しモンスター", series: "奇妙な生物図鑑", tags: ["きもい", "文房具", "学校"], rarity: "N", desc: "消しカスを1ヶ月間丸め続けて誕生した、ぐにゃぐにゃの灰色生物。" },
       { id: 22, name: "片方だけの靴下", series: "奇妙な生物図鑑", tags: ["きもい", "日用品"], rarity: "N", desc: "洗濯機の裏側の異世界から帰還した、やけに自立心の強い靴下。" },
-      { id: 23, name: "目玉焼きの黄身だけ", series: "奇妙な生物図鑑", tags: ["きもい", "食べ物"], rarity: "N", desc: "白身をどこかに置き忘れて、黄身だけでぷるぷる這い回る謎の物体。" },
-      { id: 24, name: "汗かきスライム", series: "奇妙な生物図鑑", tags: ["きもい"], rarity: "N", desc: "緊張しいで、いつも表面がじっとりと水滴で濡れている半透明の生き物。" },
+      { id: 23, name: "目玉焼きの黄身だけ", series: "奇妙な生物図鑑", tags: ["きもい", "食べ物", "ごはん"], rarity: "N", desc: "白身をどこかに置き忘れて、黄身だけでぷるぷる這い回る謎の物体。" },
+      { id: 24, name: "汗かきスライム", series: "奇妙な生物図鑑", tags: ["きもい", "不思議"], rarity: "N", desc: "緊張しいで、いつも表面がじっとりと水滴で濡れている半透明の生き物。" },
       { id: 25, name: "しゃべる河原の石ころ", series: "奇妙な生物図鑑", tags: ["きもい", "不思議"], rarity: "R", desc: "普段はただの石だが、油断すると口を開けてボソッと独り言をつぶやく。" },
       { id: 26, name: "足が生えた奥歯", series: "奇妙な生物図鑑", tags: ["きもい", "こわい"], rarity: "R", desc: "虫歯になりかけて歯茎から逃げ出した、小さな白い奥歯。" },
       { id: 27, name: "うずまき指紋虫", series: "奇妙な生物図鑑", tags: ["きもい", "動物"], rarity: "R", desc: "人間の親指の渦巻き模様がそのまま独立して動き出した平べったい虫。" },
-      { id: 28, name: "ぬめぬめ納豆おばけ", series: "奇妙な生物図鑑", tags: ["きもい", "食べ物"], rarity: "VR", desc: "糸を引きながらネバネバと合体・分裂を繰り返す豆の集合体。" },
-      { id: 29, name: "百面相の粘土人間", series: "奇妙な生物図鑑", tags: ["きもい", "こわい"], rarity: "SR", desc: "見るたびに目と鼻と口の位置がバラバラに入れ替わる不気味な人形。" },
-      { id: 30, name: "深淵のギョロ目ゼリー", series: "奇妙な生物図鑑", tags: ["きもい", "こわい"], rarity: "UR", desc: "無数の小さな目玉がぷるぷる震えながらこちらを凝視する謎の生命体。" }
+      { id: 28, name: "ぬめぬめ納豆おばけ", series: "奇妙な生物図鑑", tags: ["きもい", "食べ物", "ごはん"], rarity: "VR", desc: "糸を引きながらネバネバと合体・分裂を繰り返す豆の集合体。" },
+      { id: 29, name: "百面相の粘土人間", series: "奇妙な生物図鑑", tags: ["きもい", "こわい", "文房具"], rarity: "SR", desc: "見るたびに目と鼻と口の位置がバラバラに入れ替わる不気味な人形。" },
+      { id: 30, name: "深淵のギョロ目ゼリー", series: "奇妙な生物図鑑", tags: ["きもい", "こわい", "スイーツ"], rarity: "UR", desc: "無数の小さな目玉がぷるぷる震えながらこちらを凝視する謎の生命体。" }
     ];
 
     // =========================================================================
@@ -1762,10 +1776,10 @@
 
       if (tagsStatusEl) {
         const machines = buildAvailableMachines();
-        const tagNames = machines.filter(m => m.filterType === "tag").map(m => m.title);
-        tagsStatusEl.textContent = tagNames.length > 0
-          ? `🏷️ 有効なタグ台（${tagNames.length}種類）: ${tagNames.join(" / ")}`
-          : `🏷️ 有効なタグ台: なし（全部入りDX台で動作中）`;
+        const tagTitles = machines.filter(m => m.filterType === "tag").map(m => m.title);
+        tagsStatusEl.textContent = tagTitles.length > 0
+          ? `🏷️ 有効なガチャ台（${tagTitles.length}種類）: ${tagTitles.join(" / ")}`
+          : `🏷️ 有効なガチャ台: なし（全部入りDXガチャで動作中）`;
       }
 
       const probeIds = [];
@@ -1815,7 +1829,6 @@
 
       let idx = getMachineIndexForSlot(slot, len);
       const prevIdx = getMachineIndexForSlot(slot - 1, len);
-      // 連続して同じ台が出ないようにし、「次に登場したときに復活する」流れを保証
       if (idx === prevIdx) {
         idx = (idx + 1) % len;
       }
@@ -2012,13 +2025,11 @@
       startDomePhysicsLoop();
     }
 
-    // 在庫残数に合わせてドーム内のカプセル数を調整する
     function syncDomeCapsuleCount(targetCount) {
       const layer = document.getElementById("dome-capsules-layer");
       if (!layer) return;
 
       while (domeCapsules.length > targetCount) {
-        // 一番下側にあるカプセルから排出される演出
         let lowestIdx = 0;
         for (let i = 1; i < domeCapsules.length; i++) {
           if (domeCapsules[i].y > domeCapsules[lowestIdx].y) {
@@ -2039,7 +2050,7 @@
     function renderDomeCapsules() {
       const metrics = getDomeMetrics();
       const layer = document.getElementById("dome-capsules-layer");
-      const { dome, width, height, diameter, minX, maxX, minY, maxY } = metrics;
+      const { dome, diameter, minX, maxX, minY, maxY } = metrics;
       if (!dome || !layer) return;
 
       if (domeAnimFrame) {
@@ -2048,8 +2059,7 @@
       }
 
       const colors = ["#ffd166", "#ff6b6b", "#5bc0eb", "#6bcb77", "#b388eb", "#ff9f1c"];
-      const remain = getRemainingStock();
-      const count = remain;
+      const count = getRemainingStock();
       domeCapsules = [];
 
       for (let i = 0; i < count; i++) {
@@ -2161,7 +2171,6 @@
         soldOutOverlay.classList.toggle("visible", soldOut && !isSpinning);
       }
 
-      // 通常1回まわす（売り切れ時または未開封あり時は無効）
       const lockSingle = isSpinning || unopened || soldOut;
       if (crankBtn) {
         crankBtn.disabled = lockSingle;
@@ -2174,7 +2183,6 @@
           : `🎲 1回まわす（残り${remainStock}個）`;
       }
 
-      // 10連（権利が貯まっていれば売り切れ後でも回せる）
       if (pull10Btn) {
         pull10Btn.disabled = isSpinning || unopened || !ready10;
         if (ready10) {
@@ -2211,7 +2219,6 @@
           showToast(`あと${TEN_PULL_COST - saveData.tenPullProgress}回まわすと10連が解放されます`);
           return;
         }
-        // 30回目の10連ガチャは「売り切れまでの30」に含めない（machineUsedCountは増やさない）
         saveData.tenPullProgress -= TEN_PULL_COST;
       } else {
         if (isMachineSoldOut()) {
