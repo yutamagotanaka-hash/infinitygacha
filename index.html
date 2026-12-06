@@ -1546,6 +1546,9 @@
     let crankAngle = 0;
     let domeCapsules = [];
     let domeAnimFrame = null;
+    let settleFramesRemaining = 0;
+    let lastDomeWidth = 0;
+    let lastDomeHeight = 0;
     let catalogLimit = 24;
     let pickerTargetSlot = 0;
     let resetConfirmTimer = null;
@@ -1879,39 +1882,46 @@
       };
     }
 
-    function stepDomePhysics(metrics, subSteps) {
+    // 物理演算1ステップ（allowRotation=true のときのみ回転を更新し、停止時は回転させない）
+    function stepDomePhysics(metrics, subSteps, allowRotation) {
       const { diameter, minX, maxX, minY, maxY } = metrics;
       const minDist = diameter;
-      const gravity = 0.42;
+      const gravity = allowRotation ? 0.42 : 0.65;
+      const damping = allowRotation ? 0.94 : 0.72;
 
       for (let s = 0; s < subSteps; s++) {
         for (let i = 0; i < domeCapsules.length; i++) {
           const c = domeCapsules[i];
           c.vy += gravity;
-          c.vx *= 0.94;
-          c.vy *= 0.94;
-          c.vrot *= 0.92;
+          c.vx *= damping;
+          c.vy *= damping;
 
           c.x += c.vx;
           c.y += c.vy;
-          c.rot += c.vrot + c.vx * 1.8;
+
+          if (allowRotation) {
+            c.vrot *= 0.92;
+            c.rot += c.vrot + c.vx * 1.8;
+          } else {
+            c.vrot = 0;
+          }
 
           if (c.x < minX) {
             c.x = minX;
-            c.vx = Math.abs(c.vx) * 0.25;
+            c.vx = allowRotation ? Math.abs(c.vx) * 0.25 : 0;
           } else if (c.x > maxX) {
             c.x = maxX;
-            c.vx = -Math.abs(c.vx) * 0.25;
+            c.vx = allowRotation ? -Math.abs(c.vx) * 0.25 : 0;
           }
 
           if (c.y > maxY) {
             c.y = maxY;
             c.vy = 0;
-            c.vx *= 0.78;
+            c.vx *= allowRotation ? 0.78 : 0.4;
             c.vrot *= 0.75;
           } else if (c.y < minY) {
             c.y = minY;
-            c.vy = Math.abs(c.vy) * 0.2;
+            c.vy = allowRotation ? Math.abs(c.vy) * 0.2 : 0;
           }
         }
 
@@ -1938,7 +1948,7 @@
                 const rvy = b.vy - a.vy;
                 const vn = rvx * nx + rvy * ny;
                 if (vn < 0) {
-                  const imp = vn * 0.35;
+                  const imp = vn * (allowRotation ? 0.35 : 0.12);
                   a.vx += nx * imp;
                   a.vy += ny * imp;
                   b.vx -= nx * imp;
@@ -1962,6 +1972,14 @@
       }
     }
 
+    function freezeAllDomeCapsules() {
+      for (let i = 0; i < domeCapsules.length; i++) {
+        domeCapsules[i].vx = 0;
+        domeCapsules[i].vy = 0;
+        domeCapsules[i].vrot = 0;
+      }
+    }
+
     function applyDomeTransforms(metrics) {
       const { radius } = metrics;
       for (let i = 0; i < domeCapsules.length; i++) {
@@ -1974,9 +1992,9 @@
       }
     }
 
+    // ハンドル回転中のみ撹拌し、回転が終わったら穴埋め落下後すぐに完全停止する
     function startDomePhysicsLoop() {
       if (domeAnimFrame) cancelAnimationFrame(domeAnimFrame);
-      let idleFrames = 0;
 
       const tick = () => {
         const metrics = getDomeMetrics();
@@ -1985,27 +2003,25 @@
           return;
         }
 
-        stepDomePhysics(metrics, 1);
-        applyDomeTransforms(metrics);
-
-        let maxSpeed = 0;
-        for (let i = 0; i < domeCapsules.length; i++) {
-          const c = domeCapsules[i];
-          const spd = Math.abs(c.vx) + Math.abs(c.vy);
-          if (spd > maxSpeed) maxSpeed = spd;
-        }
-
-        if (!isSpinning && maxSpeed < 0.08) {
-          idleFrames += 1;
-        } else {
-          idleFrames = 0;
-        }
-
-        if (idleFrames > 18) {
-          domeAnimFrame = null;
+        if (isSpinning) {
+          stepDomePhysics(metrics, 1, true);
+          applyDomeTransforms(metrics);
+          domeAnimFrame = requestAnimationFrame(tick);
           return;
         }
-        domeAnimFrame = requestAnimationFrame(tick);
+
+        // 回し終わった後は、空いた穴を埋める短時間の落下のみ行い、ピタッと静止する
+        if (settleFramesRemaining > 0) {
+          settleFramesRemaining -= 1;
+          stepDomePhysics(metrics, 2, false);
+          applyDomeTransforms(metrics);
+          domeAnimFrame = requestAnimationFrame(tick);
+          return;
+        }
+
+        freezeAllDomeCapsules();
+        applyDomeTransforms(metrics);
+        domeAnimFrame = null;
       };
 
       domeAnimFrame = requestAnimationFrame(tick);
@@ -2025,44 +2041,83 @@
       startDomePhysicsLoop();
     }
 
+    // ドームの下面中央にあるカプセルを1つずつ取り除き、残りを下の隙間に落ち着かせる
     function syncDomeCapsuleCount(targetCount) {
       const layer = document.getElementById("dome-capsules-layer");
       if (!layer) return;
 
+      const metrics = getDomeMetrics();
+      const centerX = metrics.width / 2;
+      const bottomY = metrics.maxY;
+
+      let removedAny = false;
       while (domeCapsules.length > targetCount) {
-        let lowestIdx = 0;
-        for (let i = 1; i < domeCapsules.length; i++) {
-          if (domeCapsules[i].y > domeCapsules[lowestIdx].y) {
-            lowestIdx = i;
+        let bestIdx = 0;
+        let bestScore = Infinity;
+
+        for (let i = 0; i < domeCapsules.length; i++) {
+          const c = domeCapsules[i];
+          const distFromBottom = Math.max(0, bottomY - c.y);
+          const distFromCenter = Math.abs(c.x - centerX);
+          // 下面（bottomY）に近く、かつ水平中央（centerX）に近いカプセルを最優先
+          const score = distFromBottom * 1.6 + distFromCenter;
+          if (score < bestScore) {
+            bestScore = score;
+            bestIdx = i;
           }
         }
-        const [removed] = domeCapsules.splice(lowestIdx, 1);
+
+        const [removed] = domeCapsules.splice(bestIdx, 1);
         if (removed && removed.el && removed.el.parentNode) {
           removed.el.parentNode.removeChild(removed.el);
         }
+        removedAny = true;
       }
 
-      if (domeCapsules.length > 0) {
+      if (removedAny && domeCapsules.length > 0) {
+        // 抜けた穴へ上の玉が落ちるように速度リセット＋短時間の落下詰めを実行
+        freezeAllDomeCapsules();
+        settleFramesRemaining = 24;
         startDomePhysicsLoop();
+      } else if (domeCapsules.length === 0) {
+        if (domeAnimFrame) {
+          cancelAnimationFrame(domeAnimFrame);
+          domeAnimFrame = null;
+        }
       }
     }
 
-    function renderDomeCapsules() {
+    function renderDomeCapsules(forceRebuild) {
       const metrics = getDomeMetrics();
       const layer = document.getElementById("dome-capsules-layer");
-      const { dome, diameter, minX, maxX, minY, maxY } = metrics;
+      const { dome, width, height, diameter, minX, maxX, minY, maxY } = metrics;
       if (!dome || !layer) return;
+
+      const remain = getRemainingStock();
+      const sizeUnchanged = (lastDomeWidth === width && lastDomeHeight === height);
+
+      // すでに正しい個数・サイズで静止描画済みなら、無駄に再シャッフルしない
+      if (!forceRebuild && sizeUnchanged && domeCapsules.length === remain && layer.children.length === remain) {
+        if (!isSpinning && settleFramesRemaining <= 0) {
+          freezeAllDomeCapsules();
+          applyDomeTransforms(metrics);
+        }
+        return;
+      }
+
+      lastDomeWidth = width;
+      lastDomeHeight = height;
 
       if (domeAnimFrame) {
         cancelAnimationFrame(domeAnimFrame);
         domeAnimFrame = null;
       }
+      settleFramesRemaining = 0;
 
       const colors = ["#ffd166", "#ff6b6b", "#5bc0eb", "#6bcb77", "#b388eb", "#ff9f1c"];
-      const count = getRemainingStock();
       domeCapsules = [];
 
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < remain; i++) {
         domeCapsules.push({
           x: minX + Math.random() * Math.max(1, maxX - minX),
           y: minY + Math.random() * Math.max(1, (maxY - minY) * 0.85),
@@ -2076,7 +2131,8 @@
       }
 
       if (domeCapsules.length > 0) {
-        stepDomePhysics(metrics, 110);
+        stepDomePhysics(metrics, 110, true);
+        freezeAllDomeCapsules();
       }
 
       layer.innerHTML = "";
@@ -2106,7 +2162,8 @@
       if (clockEl) clockEl.textContent = `${mins}:${secs}`;
       if (barEl) barEl.style.width = `${((remainMs / INTERVAL_MS) * 100).toFixed(1)}%`;
 
-      if (slot !== lastTimeSlot || forceRefresh) {
+      const slotChanged = (slot !== lastTimeSlot);
+      if (slotChanged || forceRefresh) {
         lastTimeSlot = slot;
         syncMachineStockWithSlot(slot);
         currentMachine = getMachineForSlot(slot);
@@ -2115,7 +2172,7 @@
         const plateEl = document.getElementById("active-machine-plate");
         if (bodyEl) bodyEl.style.backgroundColor = currentMachine.color;
         if (plateEl) plateEl.textContent = currentMachine.title;
-        renderDomeCapsules();
+        renderDomeCapsules(slotChanged || forceRefresh);
         updatePullButtonsState();
       }
     }
@@ -2219,6 +2276,7 @@
           showToast(`あと${TEN_PULL_COST - saveData.tenPullProgress}回まわすと10連が解放されます`);
           return;
         }
+        // 10連は例外：売り切れまでの30カウント（machineUsedCount）には含めない
         saveData.tenPullProgress -= TEN_PULL_COST;
       } else {
         if (isMachineSoldOut()) {
@@ -2230,6 +2288,7 @@
       }
 
       isSpinning = true;
+      settleFramesRemaining = 0;
       updatePullButtonsState();
 
       const crankEl = document.getElementById("crank-wheel");
@@ -2271,7 +2330,15 @@
           pendingCapsules = nextCapsules;
 
           if (count === 1) {
+            // 通常ガチャ終了時：ドーム下面中央のカプセルを1つなくす
             syncDomeCapsuleCount(getRemainingStock());
+          } else {
+            // 10連は例外：玉の個数は変えず、撹拌していた玉をその場で静かに落ち着かせる
+            if (domeCapsules.length > 0) {
+              freezeAllDomeCapsules();
+              settleFramesRemaining = 18;
+              startDomePhysicsLoop();
+            }
           }
 
           if (chuteEl && pendingCapsules.length > 0) {
@@ -2752,7 +2819,7 @@
           const panel = document.getElementById(`tab-${target}`);
           if (panel) panel.classList.add("active");
 
-          if (target === "gacha") renderDomeCapsules();
+          if (target === "gacha") renderDomeCapsules(false);
           if (target === "shelf") renderShelf();
           if (target === "catalog") renderCatalog();
           if (target === "settings") runImageDiagnostic();
@@ -2762,7 +2829,7 @@
       let resizeTimer = null;
       window.addEventListener("resize", () => {
         clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(() => renderDomeCapsules(), 120);
+        resizeTimer = setTimeout(() => renderDomeCapsules(false), 120);
       });
 
       // 効果音トグル
